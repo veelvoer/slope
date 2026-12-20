@@ -24,7 +24,7 @@ class SmokeTest {
         rule.waitForIdle()
         // shell-owned file in /sdcard/Download survives the app being uninstalled after the test
         InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("mkdir -p /sdcard/Download/shots").close()
-        InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("screencap -p /sdcard/Download/shots/$name.png").use { it.readBytes() }
+        InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("screencap -p /sdcard/Download/shots/$name.png").let { android.os.ParcelFileDescriptor.AutoCloseInputStream(it).use { st -> st.readBytes() } }
     }
     private fun s(id: Int) = ctx.getString(id)
     private fun scrollTo(m: SemanticsMatcher) = rule.onNode(hasScrollAction()).performScrollToNode(m)

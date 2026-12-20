@@ -29,7 +29,7 @@ jobs:
           script: |
             adb logcat -c
             (adb logcat -v time *:W AndroidRuntime:E MapLibre:V Mbgl:V > logcat.txt &)
-            ./gradlew :app:connectedDebugAndroidTest || echo "TESTFAIL" > testfail.txt
+            ./gradlew :app:connectedDebugAndroidTest 2>&1 | tail -60 > gradle-tail.txt; grep -q "BUILD SUCCESSFUL" gradle-tail.txt || echo TESTFAIL > testfail.txt
             mkdir -p shots && adb pull /sdcard/Download/shots/. shots/ || true
       - uses: actions/upload-artifact@v4
         if: always()
@@ -39,4 +39,5 @@ jobs:
             shots/
             logcat.txt
             testfail.txt
+            gradle-tail.txt
             app/build/reports/androidTests/
