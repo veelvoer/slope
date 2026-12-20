@@ -171,4 +171,13 @@
     <string name="weight">Body weight %1$d kg (for calories)</string>
     <string name="your_name">Your name</string>
     <plurals name="runs_title"><item quantity="one">%1$d run</item><item quantity="other">%1$d runs</item></plurals>
+    <string name="update_available">Update available: Slope %1$s</string>
+    <string name="update_download">Download</string>
+    <string name="update_notes">What\'s new</string>
+    <string name="later">Later</string>
+    <string name="updates">Updates</string>
+    <string name="update_check">Check GitHub for updates</string>
+    <string name="update_check_desc">Once a day, contacts api.github.com only. Sends no personal data.</string>
+    <string name="check_now">Check now</string>
+    <string name="up_to_date">You are up to date</string>
 </resources>

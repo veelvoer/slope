@@ -171,4 +171,13 @@
     <string name="weight">Lichaamsgewicht %1$d kg (voor calorieën)</string>
     <string name="your_name">Je naam</string>
     <plurals name="runs_title"><item quantity="one">%1$d afdaling</item><item quantity="other">%1$d afdalingen</item></plurals>
+    <string name="update_available">Update beschikbaar: Slope %1$s</string>
+    <string name="update_download">Downloaden</string>
+    <string name="update_notes">Wat is nieuw</string>
+    <string name="later">Later</string>
+    <string name="updates">Updates</string>
+    <string name="update_check">Controleer GitHub op updates</string>
+    <string name="update_check_desc">Eén keer per dag, alleen contact met api.github.com. Stuurt geen persoonlijke gegevens.</string>
+    <string name="check_now">Nu controleren</string>
+    <string name="up_to_date">Je hebt de nieuwste versie</string>
 </resources>

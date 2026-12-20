@@ -22,6 +22,7 @@ data class Settings(
     val debug: Boolean = false, val onboarded: Boolean = false,
     val weightKg: Float = 75f, val maxRecordHours: Int = 14,
     val tiles: Boolean = true,
+    val updateCheck: Boolean = true, val lastUpdateCheck: Long = 0,
     val season: Int = 0, // 0 = all time, else the season start year (Aug..Jul)
 )
 
@@ -34,12 +35,12 @@ class SettingsRepo @Inject constructor(@ApplicationContext private val ctx: Cont
         val reduce = booleanPreferencesKey("reduce"); val voice = booleanPreferencesKey("voice")
         val low = booleanPreferencesKey("low"); val debug = booleanPreferencesKey("debug")
         val onboarded = booleanPreferencesKey("onboarded"); val weight = floatPreferencesKey("weight")
-        val maxH = intPreferencesKey("maxh"); val tiles = booleanPreferencesKey("tiles"); val season = intPreferencesKey("season")
+        val maxH = intPreferencesKey("maxh"); val tiles = booleanPreferencesKey("tiles"); val upd = booleanPreferencesKey("upd"); val lastUpd = longPreferencesKey("lastupd"); val season = intPreferencesKey("season")
     }
     private fun read(p: Preferences) = Settings(p[K.name] ?: "", p[K.avatar] ?: 0, p[K.imperial] ?: false,
         ThemeMode.entries[p[K.theme] ?: 0], p[K.amoled] ?: false, p[K.dyn] ?: true, p[K.reduce] ?: false,
         p[K.voice] ?: false, p[K.low] ?: false, p[K.debug] ?: false, p[K.onboarded] ?: false,
-        p[K.weight] ?: 75f, p[K.maxH] ?: 14, p[K.tiles] ?: true, p[K.season] ?: 0)
+        p[K.weight] ?: 75f, p[K.maxH] ?: 14, p[K.tiles] ?: true, p[K.upd] ?: true, p[K.lastUpd] ?: 0L, p[K.season] ?: 0)
     val flow: Flow<Settings> = ctx.store.data.map(::read)
     suspend fun update(f: (Settings) -> Settings) {
         ctx.store.edit { p ->
@@ -47,7 +48,7 @@ class SettingsRepo @Inject constructor(@ApplicationContext private val ctx: Cont
             p[K.name] = n.name; p[K.avatar] = n.avatar; p[K.imperial] = n.imperial; p[K.theme] = n.theme.ordinal
             p[K.amoled] = n.amoled; p[K.dyn] = n.dynamicColor; p[K.reduce] = n.reduceMotion; p[K.voice] = n.voice
             p[K.low] = n.lowPower; p[K.debug] = n.debug; p[K.onboarded] = n.onboarded; p[K.weight] = n.weightKg
-            p[K.maxH] = n.maxRecordHours; p[K.tiles] = n.tiles; p[K.season] = n.season
+            p[K.maxH] = n.maxRecordHours; p[K.tiles] = n.tiles; p[K.upd] = n.updateCheck; p[K.lastUpd] = n.lastUpdateCheck; p[K.season] = n.season
         }
     }
 }

@@ -20,12 +20,26 @@ import javax.inject.Inject
 @HiltViewModel
 class AppViewModel @Inject constructor(
     private val repo: Repo, private val settingsRepo: SettingsRepo, private val engine: RecorderEngine,
-    private val demo: DemoPlayer, private val exchange: Exchange, @ApplicationContext private val ctx: Context,
+    private val updater: Updater, private val demo: DemoPlayer, private val exchange: Exchange, @ApplicationContext private val ctx: Context,
 ) : ViewModel() {
     val settings = settingsRepo.flow.stateIn(viewModelScope, SharingStarted.Eagerly, Settings())
     val sessions = repo.sessions.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val live = engine.live
     val message = MutableStateFlow<String?>(null)
+    val update = MutableStateFlow<UpdateInfo?>(null)
+    val checking = MutableStateFlow(false)
+
+    /** Automatic check: at most once a day, only if enabled. Manual check ignores both. */
+    fun checkUpdate(manual: Boolean = false, upToDate: String = "") = viewModelScope.launch {
+        val s = settings.value
+        if (!manual && (!s.updateCheck || System.currentTimeMillis() - s.lastUpdateCheck < 86_400_000L)) return@launch
+        checking.value = true
+        runCatching { updater.check(be.veelvoer.slope.BuildConfig.VERSION_NAME) }
+            .onSuccess { update.value = it; settingsRepo.update { st -> st.copy(lastUpdateCheck = System.currentTimeMillis()) }
+                if (manual && it == null) message.value = upToDate }
+            .onFailure { if (manual) message.value = it.message ?: "Update check failed" }
+        checking.value = false
+    }
 
     fun update(f: (Settings) -> Settings) = viewModelScope.launch { settingsRepo.update(f) }
     fun startDemo(onDone: (Long) -> Unit) = demo.start(viewModelScope, onDone = onDone)

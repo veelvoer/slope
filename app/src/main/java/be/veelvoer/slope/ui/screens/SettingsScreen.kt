@@ -25,8 +25,11 @@ import be.veelvoer.slope.ui.components.SectionTitle
 @Composable
 fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit) {
     val s by vm.settings.collectAsState()
+    val snack = remember { SnackbarHostState() }
+    val msg by vm.message.collectAsState()
+    LaunchedEffect(msg) { msg?.let { snack.showSnackbar(it); vm.message.value = null } }
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { it?.let(vm::exportAll) }
-    Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.settings)) },
+    Scaffold(snackbarHost = { SnackbarHost(snack) }, topBar = { TopAppBar(title = { Text(stringResource(R.string.settings)) },
         navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } }) },
         contentWindowInsets = WindowInsets.safeDrawing) { pad ->
         LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -66,6 +69,13 @@ fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit) {
             item { SectionTitle(stringResource(R.string.data)) }
             item { Text(stringResource(R.string.data_local), style = MaterialTheme.typography.bodyMedium)
                 FilledTonalButton({ exporter.launch("slope-backup.json") }, Modifier.padding(top = 8.dp).heightIn(min = 56.dp)) { Text(stringResource(R.string.export_all)) } }
+            item { SectionTitle(stringResource(R.string.updates)) }
+            item { Toggle(R.string.update_check, R.string.update_check_desc, s.updateCheck) { v -> vm.update { it.copy(updateCheck = v) } } }
+            item {
+                val checking by vm.checking.collectAsState()
+                val uptodate = stringResource(R.string.up_to_date)
+                FilledTonalButton({ vm.checkUpdate(true, uptodate) }, enabled = !checking, modifier = Modifier.heightIn(min = 56.dp)) { Text(stringResource(R.string.check_now)) }
+            }
             item { SectionTitle(stringResource(R.string.about)) }
             item { Text(stringResource(R.string.about_text, be.veelvoer.slope.BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.height(32.dp)) }
