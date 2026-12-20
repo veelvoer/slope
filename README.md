@@ -7,6 +7,7 @@ A private, offline-first snowboard tracker for Android. It records your day and 
 ## Features
 - **Automatic detection** of LIFT / PAUSE / RIDE from GPS speed, barometer, accelerometer vibration, with smoothing, hysteresis, GPS-dropout fallback, short-stop-in-run merging, queue/walking/lift-down handling. Confidence shown in the debug view.
 - **Recording**: foreground service, notification with speed/state + pause/stop, resumes after process death, adaptive GPS interval, low-power mode, battery warning, max-duration guard, optional voice announcements.
+- **Maps** on the recording screen (live), the day view and every run.
 - **Glove-friendly recording screen**: huge speed, state chip, hold-to-stop button.
 - **Per run**: top speed (marked on map), average speed, distance, vertical drop, duration, max/avg slope, max G, airtime and jumps, turns, start/end altitude, badges (fastest / longest / steepest / biggest drop).
 - **Day view**: tappable colour-coded timeline, map coloured by speed or state with top/high/low markers (2D + tilted 3D), charts (speed, altitude, slope, G-force, battery, heart rate if data present), totals, calories estimate, shareable summary image.

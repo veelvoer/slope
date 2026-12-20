@@ -286,6 +286,13 @@ private fun RunSheet(d: Day, i: Int, s: Settings, vm: DayViewModel, onDismiss: (
                 Text(stringResource(R.string.top_speed_at, Fmt.time(d.points[r.topSpeedIdx].timeMs)), style = MaterialTheme.typography.bodyMedium)
             }
             item {
+                val topP = d.points[r.topSpeedIdx]
+                Box(Modifier.fillMaxWidth().height(260.dp).clip(MaterialTheme.shapes.extraLarge)) {
+                    TrackMap(d.points.subList(seg.startIdx, seg.endIdx + 1), listOfNotNull(topP.takeIf { it.lat != 0.0 }?.let { Marker(it.lat, it.lon, "#FF3B30") }),
+                        MapColorMode.SPEED, false, isSystemInDarkTheme(), s.tiles, null, Modifier.fillMaxSize())
+                }
+            }
+            item {
                 LineChart(d.points.subList(seg.startIdx, seg.endIdx + 1).map { it.speedMps * (if (s.imperial) 2.23694f else 3.6f) },
                     MaterialTheme.colorScheme.primary, label = stringResource(R.string.chart_speed), minY = 0f,
                     mark = r.topSpeedIdx - seg.startIdx)

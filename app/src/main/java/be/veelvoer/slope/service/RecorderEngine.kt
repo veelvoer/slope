@@ -22,6 +22,8 @@ data class Live(
     val topSpeedMps: Float = 0f, val runs: Int = 0, val descentM: Double = 0.0, val distanceM: Double = 0.0,
     val gpsOk: Boolean = true, val battery: Int = -1, val points: Int = 0,
     val newTopSpeed: Float = 0f, // set when a new top speed is reached (voice)
+    val trail: List<TrackPoint> = emptyList(), // recent points for the live map
+    val lat: Double = 0.0, val lon: Double = 0.0,
 )
 
 /** Receives 1 Hz samples from the real sensors or from the demo player, classifies and persists them. */
@@ -39,9 +41,10 @@ class RecorderEngine @Inject constructor(private val repo: Repo) {
     private var lastLat = 0.0; private var lastLon = 0.0
     private var top = 0f; private var runs = 0
     private var count = 0
+    private val trail = ArrayDeque<TrackPoint>()
 
     suspend fun begin(sessionId: Long, startMs: Long, demo: Boolean, resume: Boolean) {
-        classifier = ActivityClassifier(); buffer.clear()
+        classifier = ActivityClassifier(); buffer.clear(); trail.clear()
         dist = 0.0; desc = 0.0; top = 0f; runs = 0; count = 0; lastAlt = Double.NaN; lastRideState = ActivityState.PAUSE
         if (resume) { // rebuild live totals from stored points after a crash / process death
             val pts = repo.allPointsOf(sessionId)
@@ -65,6 +68,7 @@ class RecorderEngine @Inject constructor(private val repo: Repo) {
         val p = TrackPoint(s.timeMs, s.lat, s.lon, alt, s.speedMps ?: 0f, s.vibration, x.gForce, k.state, k.confidence,
             s.speedMps != null, x.airMs, x.jumps, x.turns, x.battery, x.hr)
         buffer += p; count++
+        if (p.gpsValid && p.lat != 0.0) { trail.addLast(p); if (trail.size > 900) trail.removeFirst() }
         if (k.state == ActivityState.RIDE && lastRideState != ActivityState.RIDE) runs++
         if (k.state == ActivityState.RIDE && !lastAlt.isNaN() && alt < lastAlt) desc += lastAlt - alt
         lastRideState = k.state; lastAlt = alt
@@ -77,7 +81,8 @@ class RecorderEngine @Inject constructor(private val repo: Repo) {
         _live.update { it.copy(nowMs = s.timeMs, state = k.state, confidence = k.confidence, rawState = k.raw,
             speedMps = classifier.smoothedSpeed, altM = alt, verticalSpeed = classifier.verticalSpeed, vibration = s.vibration,
             topSpeedMps = top, runs = runs, descentM = desc, distanceM = dist, gpsOk = s.speedMps != null,
-            battery = x.battery, points = count, newTopSpeed = newTop) }
+            battery = x.battery, points = count, newTopSpeed = newTop, trail = trail.toList(),
+            lat = if (s.lat != 0.0) s.lat else it.lat, lon = if (s.lon != 0.0) s.lon else it.lon) }
         if (buffer.size >= 20) flush(l.sessionId)
     }
 

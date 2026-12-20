@@ -3,6 +3,9 @@ package be.veelvoer.slope.ui.screens
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.ui.draw.clip
+import be.veelvoer.slope.ui.LiveMap
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -52,6 +55,9 @@ fun RecordScreen(vm: AppViewModel, onStopped: (Long) -> Unit, onBack: () -> Unit
                 if (!live.gpsOk) Row(verticalAlignment = Alignment.CenterVertically) {
                     LoadingIndicator(Modifier.size(40.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.gps_searching), style = MaterialTheme.typography.titleMedium)
                 }
+            }
+            if (live.lat != 0.0) Box(Modifier.fillMaxWidth().height(220.dp).clip(MaterialTheme.shapes.extraLarge)) {
+                LiveMap(live.trail, live.lat, live.lon, isSystemInDarkTheme(), s.tiles, Modifier.fillMaxSize())
             }
             val speed = Fmt.speed(live.speedMps, s)
             Text(speed, style = HugeSpeed, color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center, maxLines = 1,

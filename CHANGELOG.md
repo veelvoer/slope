@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+- Live map on the recording screen (follows your position, draws the trail).
+- Map of the run (with top-speed marker) in the run detail sheet.
+
 ## 0.1.0 — first release
 - Foreground-service recording (GPS + barometer + accelerometer + gyro), resumes after process death.
 - Automatic LIFT / PAUSE / RIDE detection (state machine with hysteresis, GPS-dropout handling, run merging) with unit tests.

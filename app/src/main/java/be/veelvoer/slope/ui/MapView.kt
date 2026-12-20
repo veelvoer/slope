@@ -137,3 +137,42 @@ fun PlainTrack(points: List<TrackPoint>, mode: MapColorMode, bg: Color, modifier
             pt(g[i - 1]), pt(g[i]), 7f, StrokeCap.Round)
     }
 }
+
+/** Live map for the recording screen: follows the current position and extends the trail without reloading the style. */
+@Composable
+fun LiveMap(trail: List<TrackPoint>, lat: Double, lon: Double, dark: Boolean, tiles: Boolean, modifier: Modifier = Modifier) {
+    val ctx = LocalContext.current
+    val mapView = remember { MapLibre.getInstance(ctx); MapView(ctx) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var style by remember { mutableStateOf<Style?>(null) }
+    var map by remember { mutableStateOf<org.maplibre.android.maps.MapLibreMap?>(null) }
+    DisposableEffect(lifecycle) {
+        val obs = LifecycleEventObserver { _, e -> when (e) {
+            Lifecycle.Event.ON_START -> mapView.onStart(); Lifecycle.Event.ON_RESUME -> mapView.onResume()
+            Lifecycle.Event.ON_PAUSE -> mapView.onPause(); Lifecycle.Event.ON_STOP -> mapView.onStop()
+            else -> {} } }
+        lifecycle.addObserver(obs)
+        mapView.onCreate(null)
+        mapView.getMapAsync { m ->
+            map = m; m.uiSettings.isLogoEnabled = false
+            m.setStyle(Style.Builder().fromJson(styleJson(dark, tiles))) { st ->
+                st.addSource(GeoJsonSource("track", FeatureCollection.fromFeatures(emptyList<Feature>())))
+                st.addLayer(LineLayer("track-casing", "track").withProperties(lineColor(if (dark) "#000000" else "#FFFFFF"), lineWidth(9f), lineOpacity(0.6f), lineCap("round"), lineJoin("round")))
+                st.addLayer(LineLayer("track-line", "track").withProperties(lineColor(Expression.get("color")), lineWidth(5.5f), lineCap("round"), lineJoin("round")))
+                st.addSource(GeoJsonSource("me", FeatureCollection.fromFeatures(emptyList<Feature>())))
+                st.addLayer(CircleLayer("me-l", "me").withProperties(circleColor("#1E88FF"), circleRadius(11f), circleStrokeColor("#FFFFFF"), circleStrokeWidth(4f)))
+                style = st
+            }
+        }
+        onDispose { lifecycle.removeObserver(obs); mapView.onPause(); mapView.onStop(); mapView.onDestroy() }
+    }
+    LaunchedEffect(style, trail.size, lat, lon) {
+        val st = style ?: return@LaunchedEffect
+        (st.getSource("track") as? GeoJsonSource)?.setGeoJson(trackFeatures(trail, MapColorMode.STATE))
+        if (lat != 0.0) {
+            (st.getSource("me") as? GeoJsonSource)?.setGeoJson(Feature.fromGeometry(Point.fromLngLat(lon, lat)))
+            map?.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(lat, lon), 15.5), 900)
+        }
+    }
+    AndroidView(modifier = modifier, factory = { mapView.also { it.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO } })
+}
