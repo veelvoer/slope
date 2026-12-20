@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0
+- Map rewrite: full-screen interactive map (pinch/pan/rotate, tap-to-inspect, scrub slider, per-run focus, fit, street/topo layers, colour mode, 3D). The map no longer lives inside the scrolling page, so it cannot fight page scrolling; the day page shows a fast canvas preview instead.
+- Map data is built off the UI thread and capped in size, so long days stay smooth; style is created once instead of on every recomposition.
+- Recording screen: Stop / Pause are pinned at the bottom and always visible; tighter huge-speed layout; live map can be enlarged and set to follow you.
+- Demo route now winds like a real mountain; demo no longer opens the day twice.
+- CI: Android emulator end-to-end tour with screenshots on every push.
+
 ## 0.1.2
 - In-app update check against GitHub Releases (daily, can be switched off; manual "Check now" in Settings). Shows a banner with Download / What's new.
 
