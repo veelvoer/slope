@@ -27,9 +27,10 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
+            adb logcat -c
+            (adb logcat -v time *:W AndroidRuntime:E MapLibre:V Mbgl:V > logcat.txt &)
             ./gradlew :app:connectedDebugAndroidTest || echo "TESTFAIL" > testfail.txt
-            adb logcat -d -t 3000 > logcat.txt || true
-            mkdir -p shots && adb pull /sdcard/Android/data/be.veelvoer.slope/files/shots/. shots/ || true
+            mkdir -p shots && adb pull /sdcard/Download/shots/. shots/ || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:

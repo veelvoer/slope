@@ -22,11 +22,12 @@ class SmokeTest {
 
     private fun shot(name: String) {
         rule.waitForIdle()
-        val bmp = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
-        File(dir, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        // shell-owned file in /sdcard/Download survives the app being uninstalled after the test
+        InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("mkdir -p /sdcard/Download/shots").close()
+        InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("screencap -p /sdcard/Download/shots/$name.png").use { it.readBytes() }
     }
     private fun s(id: Int) = ctx.getString(id)
-    private fun click(desc: String) = rule.onNode(hasContentDescription(desc) or hasText(desc)).performScrollTo().performClick()
+    private fun scrollTo(m: SemanticsMatcher) = rule.onNode(hasScrollAction()).performScrollToNode(m)
     private fun waitFor(m: SemanticsMatcher, ms: Long = 120_000) = rule.waitUntil(ms) { rule.onAllNodes(m).fetchSemanticsNodes().isNotEmpty() }
 
     @Test fun tour() {
@@ -38,9 +39,9 @@ class SmokeTest {
         waitFor(hasText(s(R.string.top_speed)), 30_000)
         shot("03-recording")
         // demo day finishes by itself and opens the day view
-        waitFor(hasText(s(R.string.timeline)), 180_000)
+        waitFor(hasText(s(R.string.vertical_down)), 180_000)
         shot("04-day-top")
-        rule.onNodeWithText(s(R.string.open_map)).performScrollTo()
+        scrollTo(hasText(s(R.string.open_map)))
         shot("05-day-map-card")
         rule.onNodeWithText(s(R.string.open_map)).performClick()
         waitFor(hasText(s(R.string.whole_day)), 30_000)
@@ -50,7 +51,8 @@ class SmokeTest {
         Thread.sleep(2500)
         shot("07-map-run2")
         rule.onNodeWithContentDescription(s(R.string.back)).performClick()
-        rule.onAllNodesWithText(s(R.string.run_n).format(1))[0].performScrollTo().performClick()
+        scrollTo(hasText(s(R.string.run_n).format(1)))
+        rule.onNodeWithText(s(R.string.run_n).format(1)).performClick()
         Thread.sleep(1500)
         shot("08-run-sheet")
         InstrumentationRegistry.getInstrumentation().uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)
