@@ -20,6 +20,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import be.veelvoer.slope.domain.ActivityState
 import be.veelvoer.slope.domain.TrackPoint
 import be.veelvoer.slope.ui.theme.StateColors
+import kotlinx.coroutines.ensureActive
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
@@ -49,27 +50,31 @@ private fun hex(c: Int) = String.format("#%06X", 0xFFFFFF and c)
 
 data class Marker(val lat: Double, val lon: Double, val color: String)
 
-fun trackFeatures(pts: List<TrackPoint>, mode: MapColorMode): FeatureCollection {
+private val SPEED_BINS = 12
+private val speedPalette = Array(SPEED_BINS + 1) { hex(speedColor(it / SPEED_BINS.toFloat(), 1f)) }
+private val statePalette = ActivityState.entries.map { st -> StateColors.of(st).let { c -> hex(AColor.rgb((c.red * 255).toInt(), (c.green * 255).toInt(), (c.blue * 255).toInt())) } }
+
+/** GeoJSON for the track: consecutive points of the same colour bin become one line. Cheap (no per-point strings) and cancellable. */
+fun trackFeatures(pts: List<TrackPoint>, mode: MapColorMode, checkCancelled: () -> Unit = {}): FeatureCollection {
     val all = pts.filter { it.gpsValid && it.lat != 0.0 }
     val step = (all.size / 3000).coerceAtLeast(1) // keep the GeoJSON light on 10 h days
     val gps = if (step == 1) all else all.filterIndexed { i, _ -> i % step == 0 || i == all.lastIndex }
     if (gps.size < 2) return FeatureCollection.fromFeatures(emptyList<Feature>())
-    val max = gps.maxOf { it.speedMps }
+    val max = gps.maxOf { it.speedMps }.coerceAtLeast(1f)
     val feats = ArrayList<Feature>()
-    var cur = ArrayList<Point>(); var curColor = ""
-    fun colorOf(p: TrackPoint) = if (mode == MapColorMode.STATE) {
-        val c = StateColors.of(p.state); hex(AColor.rgb((c.red * 255).toInt(), (c.green * 255).toInt(), (c.blue * 255).toInt()))
-    } else hex(speedColor((p.speedMps / max * 12).toInt() / 12f * max, max)) // 12 bins keep the feature count low
-    for (p in gps) {
-        val c = colorOf(p)
-        if (c != curColor && cur.size >= 1) {
-            cur.add(Point.fromLngLat(p.lon, p.lat))
-            if (cur.size >= 2) feats += Feature.fromGeometry(LineString.fromLngLats(cur)).also { it.addStringProperty("color", curColor) }
-            cur = arrayListOf(Point.fromLngLat(p.lon, p.lat))
-        } else if (cur.isEmpty()) cur.add(Point.fromLngLat(p.lon, p.lat))
-        curColor = c; cur.add(Point.fromLngLat(p.lon, p.lat))
+    fun bin(p: TrackPoint) = if (mode == MapColorMode.STATE) p.state.ordinal else ((p.speedMps / max) * SPEED_BINS).toInt().coerceIn(0, SPEED_BINS)
+    fun colorOf(b: Int) = if (mode == MapColorMode.STATE) statePalette[b] else speedPalette[b]
+    var curBin = bin(gps[0]); var cur = ArrayList<Point>(); cur.add(Point.fromLngLat(gps[0].lon, gps[0].lat))
+    for (k in 1 until gps.size) {
+        if (k % 500 == 0) checkCancelled()
+        val p = gps[k]; val b = bin(p); val pt = Point.fromLngLat(p.lon, p.lat)
+        cur.add(pt)
+        if (b != curBin) { // close this piece at the shared boundary point, start the next one from it
+            feats += Feature.fromGeometry(LineString.fromLngLats(cur)).also { it.addStringProperty("color", colorOf(curBin)) }
+            cur = arrayListOf(pt); curBin = b
+        }
     }
-    if (cur.size >= 2) feats += Feature.fromGeometry(LineString.fromLngLats(cur)).also { it.addStringProperty("color", curColor) }
+    if (cur.size >= 2) feats += Feature.fromGeometry(LineString.fromLngLats(cur)).also { it.addStringProperty("color", colorOf(curBin)) }
     return FeatureCollection.fromFeatures(feats)
 }
 
@@ -155,7 +160,7 @@ fun TrackMap(points: List<TrackPoint>, markers: List<Marker>, mode: MapColorMode
     }
     LaunchedEffect(style, points, mode) {
         val st = style ?: return@LaunchedEffect
-        val fc = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { trackFeatures(points, mode) } // 10 h days: never on the UI thread
+        val fc = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { trackFeatures(points, mode) { ensureActive() } } // 10 h days: never on the UI thread
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main.immediate) { (st.getSource("track") as? GeoJsonSource)?.setGeoJson(fc) }
     }
     LaunchedEffect(style, markers) { style?.let { st -> (st.getSource("markers") as? GeoJsonSource)?.setGeoJson(FeatureCollection.fromFeatures(
