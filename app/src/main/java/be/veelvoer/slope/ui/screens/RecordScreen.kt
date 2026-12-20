@@ -39,6 +39,8 @@ fun RecordScreen(vm: AppViewModel, onStopped: (Long) -> Unit, onBack: () -> Unit
     var wasRecording by remember { mutableStateOf(false) }
     var startedAt by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var lastId by remember { mutableLongStateOf(0L) }
+    var bigMap by remember { mutableStateOf(false) }
+    var follow by remember { mutableStateOf(true) }
     if (live.recording) { wasRecording = true; lastId = live.sessionId }
     // when recording ends (stop pressed, demo finished, guard) -> show the day
     LaunchedEffect(live.recording) { if (wasRecording && !live.recording && lastId != 0L) onStopped(lastId) }
@@ -56,8 +58,12 @@ fun RecordScreen(vm: AppViewModel, onStopped: (Long) -> Unit, onBack: () -> Unit
                     LoadingIndicator(Modifier.size(40.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.gps_searching), style = MaterialTheme.typography.titleMedium)
                 }
             }
-            if (live.lat != 0.0) Box(Modifier.fillMaxWidth().height(220.dp).clip(MaterialTheme.shapes.extraLarge)) {
-                LiveMap(live.trail, live.lat, live.lon, isSystemInDarkTheme(), s.tiles, Modifier.fillMaxSize())
+            if (live.lat != 0.0) Box(Modifier.fillMaxWidth().height(if (bigMap) 420.dp else 200.dp).clip(MaterialTheme.shapes.extraLarge)) {
+                LiveMap(live.trail, live.lat, live.lon, isSystemInDarkTheme(), s.tiles, Modifier.fillMaxSize(), interactive = bigMap, follow = follow, zoom = if (bigMap) 16.0 else 15.5)
+                Column(Modifier.align(Alignment.TopEnd).padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilledTonalIconButton({ bigMap = !bigMap }, Modifier.size(52.dp)) { Icon(if (bigMap) Icons.Filled.CloseFullscreen else Icons.Filled.OpenInFull, stringResource(R.string.toggle_map_size)) }
+                    if (bigMap) FilledTonalIconToggleButton(follow, { follow = it }, Modifier.size(52.dp)) { Icon(Icons.Filled.MyLocation, stringResource(R.string.follow_me)) }
+                }
             }
             val speed = Fmt.speed(live.speedMps, s)
             Text(speed, style = HugeSpeed, color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center, maxLines = 1,

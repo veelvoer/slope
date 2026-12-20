@@ -180,4 +180,12 @@
     <string name="update_check_desc">Once a day, contacts api.github.com only. Sends no personal data.</string>
     <string name="check_now">Check now</string>
     <string name="up_to_date">You are up to date</string>
+    <string name="fit_track">Fit whole track</string>
+    <string name="map_layer">Switch map layer (street / topo)</string>
+    <string name="map_color">Colour by speed / state</string>
+    <string name="whole_day">Whole day</string>
+    <string name="map_hint">Tap the track or drag the slider to inspect any moment</string>
+    <string name="open_map">Open full map</string>
+    <string name="toggle_map_size">Enlarge or shrink map</string>
+    <string name="follow_me">Follow my position</string>
 </resources>

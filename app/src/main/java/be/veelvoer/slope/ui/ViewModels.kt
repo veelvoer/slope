@@ -42,7 +42,7 @@ class AppViewModel @Inject constructor(
     }
 
     fun update(f: (Settings) -> Settings) = viewModelScope.launch { settingsRepo.update(f) }
-    fun startDemo(onDone: (Long) -> Unit) = demo.start(viewModelScope, onDone = onDone)
+    fun startDemo() = demo.start(viewModelScope)
     fun stopDemo() { demo.cancel(); viewModelScope.launch { if (engine.live.value.recording) engine.end(System.currentTimeMillis()) } }
     fun delete(id: Long) = viewModelScope.launch { repo.deleteSession(id) }
     suspend fun hasActive() = repo.activeSession() != null

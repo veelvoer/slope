@@ -50,7 +50,9 @@ private fun hex(c: Int) = String.format("#%06X", 0xFFFFFF and c)
 data class Marker(val lat: Double, val lon: Double, val color: String)
 
 fun trackFeatures(pts: List<TrackPoint>, mode: MapColorMode): FeatureCollection {
-    val gps = pts.filter { it.gpsValid && it.lat != 0.0 }
+    val all = pts.filter { it.gpsValid && it.lat != 0.0 }
+    val step = (all.size / 3000).coerceAtLeast(1) // keep the GeoJSON light on 10 h days
+    val gps = if (step == 1) all else all.filterIndexed { i, _ -> i % step == 0 || i == all.lastIndex }
     if (gps.size < 2) return FeatureCollection.fromFeatures(emptyList<Feature>())
     val max = gps.maxOf { it.speedMps }
     val feats = ArrayList<Feature>()
@@ -71,19 +73,34 @@ fun trackFeatures(pts: List<TrackPoint>, mode: MapColorMode): FeatureCollection 
     return FeatureCollection.fromFeatures(feats)
 }
 
-private fun styleJson(dark: Boolean, tiles: Boolean): String {
+enum class MapBase { STREET, TOPO }
+
+private fun styleJson(dark: Boolean, tiles: Boolean, base: MapBase): String {
     val bg = if (dark) "#0F1720" else "#EAF1F8"
+    val url = if (base == MapBase.TOPO) "https://tile.opentopomap.org/{z}/{x}/{y}.png" else "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+    val attr = if (base == MapBase.TOPO) "© OpenTopoMap (CC-BY-SA), © OpenStreetMap contributors" else "© OpenStreetMap contributors"
     val raster = if (!tiles) "" else """,
- {"id":"osm","type":"raster","source":"osm","paint":{"raster-brightness-max":${if (dark) 0.5 else 1.0},"raster-saturation":${if (dark) -0.4 else -0.2}}}"""
-    val src = if (!tiles) "{}" else """{"osm":{"type":"raster","tileSize":256,"maxzoom":19,"attribution":"© OpenStreetMap contributors","tiles":["https://tile.openstreetmap.org/{z}/{x}/{y}.png"]}}"""
+ {"id":"base","type":"raster","source":"base","paint":{"raster-brightness-max":${if (dark) 0.55 else 1.0},"raster-saturation":${if (dark) -0.4 else -0.1}}}"""
+    val src = if (!tiles) "{}" else """{"base":{"type":"raster","tileSize":256,"maxzoom":${if (base == MapBase.TOPO) 17 else 19},"attribution":"$attr","tiles":["$url"]}}"""
     return """{"version":8,"sources":$src,"layers":[{"id":"bg","type":"background","paint":{"background-color":"$bg"}}$raster]}"""
 }
 
+private fun Style.addTrackLayers(dark: Boolean) {
+    addSource(GeoJsonSource("track", FeatureCollection.fromFeatures(emptyList<Feature>())))
+    addLayer(LineLayer("track-casing", "track").withProperties(lineColor(if (dark) "#000000" else "#FFFFFF"), lineWidth(10f), lineOpacity(0.65f), lineCap("round"), lineJoin("round")))
+    addLayer(LineLayer("track-line", "track").withProperties(lineColor(Expression.get("color")), lineWidth(6f), lineCap("round"), lineJoin("round")))
+    addSource(GeoJsonSource("markers", FeatureCollection.fromFeatures(emptyList<Feature>())))
+    addLayer(CircleLayer("markers-l", "markers").withProperties(circleColor(Expression.get("color")), circleRadius(11f), circleStrokeColor("#FFFFFF"), circleStrokeWidth(3.5f)))
+    addSource(GeoJsonSource("cursor", FeatureCollection.fromFeatures(emptyList<Feature>())))
+    addLayer(CircleLayer("cursor-halo", "cursor").withProperties(circleColor("#FFFFFF"), circleRadius(17f), circleOpacity(0.9f)))
+    addLayer(CircleLayer("cursor-l", "cursor").withProperties(circleColor("#1E88FF"), circleRadius(11f), circleStrokeColor("#0B2A5B"), circleStrokeWidth(3f)))
+}
+
+/** Keeps the MapView lifecycle in sync with the host lifecycle. */
 @Composable
-fun TrackMap(points: List<TrackPoint>, markers: List<Marker>, mode: MapColorMode, tilt: Boolean, dark: Boolean, tiles: Boolean,
-             highlight: IntRange? = null, modifier: Modifier = Modifier) {
+private fun rememberMapView(onReady: (org.maplibre.android.maps.MapLibreMap) -> Unit): MapView {
     val ctx = LocalContext.current
-    val mapView = remember { MapLibre.getInstance(ctx); MapView(ctx) }
+    val mapView = remember { MapLibre.getInstance(ctx); MapView(ctx).also { it.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO } }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle) {
         val obs = LifecycleEventObserver { _, e -> when (e) {
@@ -92,30 +109,92 @@ fun TrackMap(points: List<TrackPoint>, markers: List<Marker>, mode: MapColorMode
             else -> {} } }
         lifecycle.addObserver(obs)
         mapView.onCreate(null)
+        // a Compose host starts after onCreate: replay the current state
+        if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) mapView.onStart()
+        if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) mapView.onResume()
+        mapView.getMapAsync(onReady)
         onDispose { lifecycle.removeObserver(obs); mapView.onPause(); mapView.onStop(); mapView.onDestroy() }
     }
-    val fc = remember(points, mode, highlight) {
-        trackFeatures(if (highlight != null) points.slice(highlight.first.coerceAtLeast(0)..highlight.last.coerceAtMost(points.lastIndex)) else points, mode) }
-    AndroidView(modifier = modifier, factory = { mapView }, update = { mv ->
-        mv.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        mv.getMapAsync { map ->
-            map.uiSettings.isLogoEnabled = false
-            map.setStyle(Style.Builder().fromJson(styleJson(dark, tiles))) { style ->
-                style.addSource(GeoJsonSource("track", fc))
-                style.addLayer(LineLayer("track-casing", "track").withProperties(lineColor(if (dark) "#000000" else "#FFFFFF"), lineWidth(9f), lineOpacity(0.6f), lineCap("round"), lineJoin("round")))
-                style.addLayer(LineLayer("track-line", "track").withProperties(lineColor(Expression.get("color")), lineWidth(5.5f), lineCap("round"), lineJoin("round")))
-                val mf = FeatureCollection.fromFeatures(markers.map { m -> Feature.fromGeometry(Point.fromLngLat(m.lon, m.lat)).also { it.addStringProperty("color", m.color) } })
-                style.addSource(GeoJsonSource("markers", mf))
-                style.addLayer(CircleLayer("markers-l", "markers").withProperties(circleColor(Expression.get("color")), circleRadius(10f), circleStrokeColor("#FFFFFF"), circleStrokeWidth(3f)))
-                val ll = points.filter { it.gpsValid && it.lat != 0.0 }.map { LatLng(it.lat, it.lon) }
-                if (ll.size >= 2) {
-                    val b = LatLngBounds.Builder().includes(ll).build()
-                    map.easeCamera(CameraUpdateFactory.newLatLngBounds(b, 80), 600)
-                    if (tilt) map.easeCamera(CameraUpdateFactory.newCameraPosition(CameraPosition.Builder().target(b.center).tilt(60.0).zoom(map.cameraPosition.zoom).build()), 800)
-                }
-            }
+    return mapView
+}
+
+/**
+ * Track map. Style is created once per (theme, base, tiles); data is pushed into sources afterwards,
+ * so recomposition never reloads the map. [interactive] = false makes it a static preview (so it never
+ * steals scroll gestures from the page). [cursor] draws a position marker, [onPick] receives the index
+ * (into [points]) nearest to a tap.
+ */
+@Composable
+fun TrackMap(points: List<TrackPoint>, markers: List<Marker>, mode: MapColorMode, tilt: Boolean, dark: Boolean, tiles: Boolean,
+             modifier: Modifier = Modifier, base: MapBase = MapBase.STREET, interactive: Boolean = true,
+             cursor: TrackPoint? = null, fitSignal: Int = 0, onPick: ((Int) -> Unit)? = null) {
+    var map by remember { mutableStateOf<org.maplibre.android.maps.MapLibreMap?>(null) }
+    var style by remember { mutableStateOf<Style?>(null) }
+    val mapView = rememberMapView { m -> map = m; m.uiSettings.isLogoEnabled = false; m.uiSettings.isAttributionEnabled = interactive
+        m.uiSettings.isCompassEnabled = false; m.uiSettings.isRotateGesturesEnabled = true }
+    val pts by rememberUpdatedState(points)
+    val pick by rememberUpdatedState(onPick)
+    LaunchedEffect(map, dark, tiles, base) {
+        val m = map ?: return@LaunchedEffect
+        style = null
+        m.setStyle(Style.Builder().fromJson(styleJson(dark, tiles, base))) { st -> st.addTrackLayers(dark); style = st }
+    }
+    LaunchedEffect(map, interactive) { map?.uiSettings?.setAllGesturesEnabled(interactive) }
+    LaunchedEffect(map) {
+        map?.addOnMapClickListener { ll ->
+            val cb = pick ?: return@addOnMapClickListener false
+            val p = pts; if (p.isEmpty()) return@addOnMapClickListener false
+            val proj = map!!.projection; val tap = proj.toScreenLocation(ll)
+            var best = -1; var bd = Double.MAX_VALUE
+            val step = (p.size / 4000).coerceAtLeast(1)
+            for (i in p.indices step step) { val q = p[i]; if (q.lat == 0.0) continue
+                val sp = proj.toScreenLocation(LatLng(q.lat, q.lon)); val dx = (sp.x - tap.x).toDouble(); val dy = (sp.y - tap.y).toDouble()
+                val d = dx * dx + dy * dy; if (d < bd) { bd = d; best = i } }
+            if (best >= 0 && bd < 70.0 * 70.0 * 4) { cb(best); true } else false
         }
-    })
+    }
+    LaunchedEffect(style, points, mode) { style?.let { (it.getSource("track") as? GeoJsonSource)?.setGeoJson(trackFeatures(points, mode)) } }
+    LaunchedEffect(style, markers) { style?.let { st -> (st.getSource("markers") as? GeoJsonSource)?.setGeoJson(FeatureCollection.fromFeatures(
+        markers.map { m -> Feature.fromGeometry(Point.fromLngLat(m.lon, m.lat)).also { it.addStringProperty("color", m.color) } })) } }
+    LaunchedEffect(style, cursor) { style?.let { st -> (st.getSource("cursor") as? GeoJsonSource)?.setGeoJson(
+        if (cursor != null && cursor.lat != 0.0) FeatureCollection.fromFeature(Feature.fromGeometry(Point.fromLngLat(cursor.lon, cursor.lat))) else FeatureCollection.fromFeatures(emptyList<Feature>())) } }
+    LaunchedEffect(style, fitSignal, points.size, tilt) {
+        val m = map ?: return@LaunchedEffect; style ?: return@LaunchedEffect
+        val ll = points.filter { it.gpsValid && it.lat != 0.0 }.map { LatLng(it.lat, it.lon) }
+        if (ll.size >= 2) {
+            val b = LatLngBounds.Builder().includes(ll).build()
+            m.easeCamera(CameraUpdateFactory.newLatLngBounds(b, 90, 90, 90, if (interactive) 260 else 90), 500)
+            if (tilt) { kotlinx.coroutines.delay(550); m.easeCamera(CameraUpdateFactory.newCameraPosition(CameraPosition.Builder().target(b.center).tilt(62.0).zoom(m.cameraPosition.zoom - 0.3).build()), 700) }
+        }
+    }
+    LaunchedEffect(cursor, tilt) { val c = cursor; val m = map
+        if (c != null && c.lat != 0.0 && m != null && interactive) {
+            val visible = m.projection.visibleRegion.latLngBounds
+            if (!visible.contains(LatLng(c.lat, c.lon))) m.easeCamera(CameraUpdateFactory.newLatLng(LatLng(c.lat, c.lon)), 300) } }
+    AndroidView(modifier = modifier, factory = { mapView })
+}
+
+/** Live map for the recording screen: follows the current position and extends the trail. */
+@Composable
+fun LiveMap(trail: List<TrackPoint>, lat: Double, lon: Double, dark: Boolean, tiles: Boolean, modifier: Modifier = Modifier,
+            interactive: Boolean = false, follow: Boolean = true, base: MapBase = MapBase.STREET, zoom: Double = 15.5) {
+    var map by remember { mutableStateOf<org.maplibre.android.maps.MapLibreMap?>(null) }
+    var style by remember { mutableStateOf<Style?>(null) }
+    val mapView = rememberMapView { m -> map = m; m.uiSettings.isLogoEnabled = false; m.uiSettings.isCompassEnabled = false }
+    LaunchedEffect(map, dark, tiles, base) {
+        val m = map ?: return@LaunchedEffect; style = null
+        m.setStyle(Style.Builder().fromJson(styleJson(dark, tiles, base))) { st -> st.addTrackLayers(dark); style = st }
+    }
+    LaunchedEffect(map, interactive) { map?.uiSettings?.setAllGesturesEnabled(interactive) }
+    LaunchedEffect(style, trail.size) { style?.let { (it.getSource("track") as? GeoJsonSource)?.setGeoJson(trackFeatures(trail, MapColorMode.STATE)) } }
+    LaunchedEffect(style, lat, lon, follow) {
+        val st = style ?: return@LaunchedEffect
+        if (lat != 0.0) {
+            (st.getSource("cursor") as? GeoJsonSource)?.setGeoJson(Feature.fromGeometry(Point.fromLngLat(lon, lat)))
+            if (follow) map?.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(lat, lon), zoom), 900)
+        }
+    }
+    AndroidView(modifier = modifier, factory = { mapView })
 }
 
 /** Offline fallback: plain track on a dark/light canvas (used if the map can't be created). */
@@ -138,41 +217,3 @@ fun PlainTrack(points: List<TrackPoint>, mode: MapColorMode, bg: Color, modifier
     }
 }
 
-/** Live map for the recording screen: follows the current position and extends the trail without reloading the style. */
-@Composable
-fun LiveMap(trail: List<TrackPoint>, lat: Double, lon: Double, dark: Boolean, tiles: Boolean, modifier: Modifier = Modifier) {
-    val ctx = LocalContext.current
-    val mapView = remember { MapLibre.getInstance(ctx); MapView(ctx) }
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    var style by remember { mutableStateOf<Style?>(null) }
-    var map by remember { mutableStateOf<org.maplibre.android.maps.MapLibreMap?>(null) }
-    DisposableEffect(lifecycle) {
-        val obs = LifecycleEventObserver { _, e -> when (e) {
-            Lifecycle.Event.ON_START -> mapView.onStart(); Lifecycle.Event.ON_RESUME -> mapView.onResume()
-            Lifecycle.Event.ON_PAUSE -> mapView.onPause(); Lifecycle.Event.ON_STOP -> mapView.onStop()
-            else -> {} } }
-        lifecycle.addObserver(obs)
-        mapView.onCreate(null)
-        mapView.getMapAsync { m ->
-            map = m; m.uiSettings.isLogoEnabled = false
-            m.setStyle(Style.Builder().fromJson(styleJson(dark, tiles))) { st ->
-                st.addSource(GeoJsonSource("track", FeatureCollection.fromFeatures(emptyList<Feature>())))
-                st.addLayer(LineLayer("track-casing", "track").withProperties(lineColor(if (dark) "#000000" else "#FFFFFF"), lineWidth(9f), lineOpacity(0.6f), lineCap("round"), lineJoin("round")))
-                st.addLayer(LineLayer("track-line", "track").withProperties(lineColor(Expression.get("color")), lineWidth(5.5f), lineCap("round"), lineJoin("round")))
-                st.addSource(GeoJsonSource("me", FeatureCollection.fromFeatures(emptyList<Feature>())))
-                st.addLayer(CircleLayer("me-l", "me").withProperties(circleColor("#1E88FF"), circleRadius(11f), circleStrokeColor("#FFFFFF"), circleStrokeWidth(4f)))
-                style = st
-            }
-        }
-        onDispose { lifecycle.removeObserver(obs); mapView.onPause(); mapView.onStop(); mapView.onDestroy() }
-    }
-    LaunchedEffect(style, trail.size, lat, lon) {
-        val st = style ?: return@LaunchedEffect
-        (st.getSource("track") as? GeoJsonSource)?.setGeoJson(trackFeatures(trail, MapColorMode.STATE))
-        if (lat != 0.0) {
-            (st.getSource("me") as? GeoJsonSource)?.setGeoJson(Feature.fromGeometry(Point.fromLngLat(lon, lat)))
-            map?.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(lat, lon), 15.5), 900)
-        }
-    }
-    AndroidView(modifier = modifier, factory = { mapView.also { it.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO } })
-}

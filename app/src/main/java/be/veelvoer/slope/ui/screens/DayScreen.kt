@@ -38,7 +38,7 @@ import kotlin.math.atan2
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun DayScreen(vm: DayViewModel, settings: Settings, onBack: () -> Unit, onDeleted: () -> Unit) {
+fun DayScreen(vm: DayViewModel, settings: Settings, onBack: () -> Unit, onDeleted: () -> Unit, onOpenMap: () -> Unit) {
     val day by vm.day.collectAsState()
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -75,12 +75,12 @@ fun DayScreen(vm: DayViewModel, settings: Settings, onBack: () -> Unit, onDelete
                 overview(d, settings, selSeg, { selSeg = it }, vm)
             }
             LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                mapAndCharts(d, settings, selSeg)
+                mapAndCharts(d, settings, selSeg, onOpenMap)
                 runsList(d, settings) { selRun = it }
             }
         } else LazyColumn(Modifier.padding(pad).fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             overview(d, settings, selSeg, { selSeg = it }, vm)
-            mapAndCharts(d, settings, selSeg)
+            mapAndCharts(d, settings, selSeg, onOpenMap)
             runsList(d, settings) { selRun = it }
         }
         if (selRun >= 0 && selRun < d.runs.size) RunSheet(d, selRun, settings, vm) { selRun = -1 }
@@ -174,7 +174,7 @@ private fun SegmentCard(d: Day, i: Int, s: Settings, vm: DayViewModel) {
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
-private fun LazyListScope.mapAndCharts(d: Day, s: Settings, selSeg: Int) {
+private fun LazyListScope.mapAndCharts(d: Day, s: Settings, selSeg: Int, onOpenMap: () -> Unit) {
     item { SectionTitle(stringResource(R.string.map)) }
     item {
         var mode by remember { mutableStateOf(MapColorMode.SPEED) }
@@ -186,9 +186,12 @@ private fun LazyListScope.mapAndCharts(d: Day, s: Settings, selSeg: Int) {
         val markers = listOf(d.points[topIdx] to "#FF3B30", d.points[hi] to "#34C759", d.points[lo] to "#AF52DE").filter { it.first.lat != 0.0 }
             .map { Marker(it.first.lat, it.first.lon, it.second) }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.fillMaxWidth().height(380.dp).clip(MaterialTheme.shapes.extraLarge)) {
-                TrackMap(d.points, markers, mode, tilt, dark, s.tiles, seg?.let { it.startIdx..it.endIdx }, Modifier.fillMaxSize())
+            // static preview: never steals scroll gestures; tap (or the button) opens the full interactive map
+            Box(Modifier.fillMaxWidth().height(300.dp).clip(MaterialTheme.shapes.extraLarge).clickable(onClick = onOpenMap)) {
+                TrackMap(seg?.let { d.points.subList(it.startIdx, it.endIdx + 1) } ?: d.points, markers, mode, tilt, dark, s.tiles, Modifier.fillMaxSize(), interactive = false)
             }
+            Button(onClick = onOpenMap, Modifier.fillMaxWidth().heightIn(min = 64.dp)) {
+                Icon(Icons.Filled.OpenInFull, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.open_map), style = MaterialTheme.typography.titleMedium) }
             val lSpeed = stringResource(R.string.by_speed); val lState = stringResource(R.string.by_state); val l3d = stringResource(R.string.view_3d)
             ButtonGroup(overflowIndicator = {}) {
                 toggleableItem(mode == MapColorMode.SPEED, lSpeed, { mode = MapColorMode.SPEED }, weight = 1f)
@@ -289,7 +292,7 @@ private fun RunSheet(d: Day, i: Int, s: Settings, vm: DayViewModel, onDismiss: (
                 val topP = d.points[r.topSpeedIdx]
                 Box(Modifier.fillMaxWidth().height(260.dp).clip(MaterialTheme.shapes.extraLarge)) {
                     TrackMap(d.points.subList(seg.startIdx, seg.endIdx + 1), listOfNotNull(topP.takeIf { it.lat != 0.0 }?.let { Marker(it.lat, it.lon, "#FF3B30") }),
-                        MapColorMode.SPEED, false, isSystemInDarkTheme(), s.tiles, null, Modifier.fillMaxSize())
+                        MapColorMode.SPEED, false, isSystemInDarkTheme(), s.tiles, Modifier.fillMaxSize(), interactive = false)
                 }
             }
             item {

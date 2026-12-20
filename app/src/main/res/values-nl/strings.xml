@@ -180,4 +180,12 @@
     <string name="update_check_desc">Eén keer per dag, alleen contact met api.github.com. Stuurt geen persoonlijke gegevens.</string>
     <string name="check_now">Nu controleren</string>
     <string name="up_to_date">Je hebt de nieuwste versie</string>
+    <string name="fit_track">Hele spoor tonen</string>
+    <string name="map_layer">Kaartlaag wisselen (straat / topo)</string>
+    <string name="map_color">Kleur op snelheid / status</string>
+    <string name="whole_day">Hele dag</string>
+    <string name="map_hint">Tik op het spoor of sleep de schuif om elk moment te bekijken</string>
+    <string name="open_map">Volledige kaart openen</string>
+    <string name="toggle_map_size">Kaart vergroten of verkleinen</string>
+    <string name="follow_me">Mijn positie volgen</string>
 </resources>

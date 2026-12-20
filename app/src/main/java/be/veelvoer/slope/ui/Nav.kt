@@ -21,8 +21,15 @@ fun SlopeNav(vm: AppViewModel) {
         composable("record") {
             RecordScreen(vm, onStopped = { id -> nav.navigate("day/$id") { popUpTo("home") } }, onBack = { nav.popBackStack() })
         }
-        composable("day/{id}", listOf(navArgument("id") { type = NavType.LongType })) {
-            DayScreen(hiltViewModel(), settings, onBack = { nav.popBackStack() }, onDeleted = { nav.popBackStack("home", false) })
+        composable("day/{id}", listOf(navArgument("id") { type = NavType.LongType })) { it ->
+            DayScreen(hiltViewModel(), settings, onBack = { nav.popBackStack() }, onDeleted = { nav.popBackStack("home", false) },
+                onOpenMap = { nav.navigate("map/${it.arguments?.getLong("id")}") })
+        }
+        composable("map/{id}", listOf(navArgument("id") { type = NavType.LongType })) { e ->
+            val parent = remember(e) { nav.getBackStackEntry("day/${e.arguments?.getLong("id")}") }
+            val dvm: DayViewModel = hiltViewModel(parent)
+            val day by dvm.day.collectAsState()
+            MapScreen(day, settings, onBack = { nav.popBackStack() })
         }
         composable("profile") { ProfileScreen(vm, onBack = { nav.popBackStack() }) }
         composable("settings") { SettingsScreen(vm, onBack = { nav.popBackStack() }) }

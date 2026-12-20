@@ -94,13 +94,13 @@ fun HomeScreen(vm: AppViewModel, onOpenDay: (Long) -> Unit, onRecord: () -> Unit
                     seasons.forEach { y -> FilterChip(settings.season == y, { vm.update { it.copy(season = y) } }, { Text("$y/${(y + 1) % 100}") }) }
                 }
             }
-            if (shown.isEmpty()) item { EmptyState(onDemo = { vm.startDemo { onOpenDay(it) }; onRecord() }) }
+            if (shown.isEmpty()) item { EmptyState(onDemo = { vm.startDemo(); onRecord() }) }
             items(shown, key = { it.id }) { DayCard(it, settings) { onOpenDay(it.id) } }
         }
     }
     if (menu) AlertDialog(onDismissRequest = { menu = false }, title = { Text(stringResource(R.string.demo_mode)) },
         text = { Text(stringResource(R.string.demo_explain)) },
-        confirmButton = { TextButton(onClick = { menu = false; vm.startDemo { onOpenDay(it) }; onRecord() }) { Text(stringResource(R.string.start)) } },
+        confirmButton = { TextButton(onClick = { menu = false; vm.startDemo(); onRecord() }) { Text(stringResource(R.string.start)) } },
         dismissButton = { TextButton(onClick = { menu = false }) { Text(stringResource(R.string.cancel)) } })
 }
 
