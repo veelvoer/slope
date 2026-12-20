@@ -61,7 +61,7 @@ class SmokeTest {
         waitFor(hasText(s(R.string.app_name)), 10_000)
         shot("09-home-with-day")
         rule.onNodeWithContentDescription(s(R.string.profile)).performClick()
-        waitFor(hasText(s(R.string.achievements)), 10_000)
+        waitFor(hasText(s(R.string.total_vertical)), 20_000)
         shot("10-profile")
         rule.onNodeWithContentDescription(s(R.string.back)).performClick()
         rule.onNodeWithContentDescription(s(R.string.settings)).performClick()

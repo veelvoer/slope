@@ -16,10 +16,12 @@ object SyntheticTracks {
         val rnd = Random(seed)
         val out = ArrayList<SensorSample>(); val labels = ArrayList<String>()
         var t = t0; var alt = startAlt; var lat = lat0; var lon = lon0
-        for (ph in phases) repeat(ph.seconds) { i ->
+        for ((pi, ph) in phases.withIndex()) repeat(ph.seconds) { i ->
             val sp = (ph.speed + rnd.nextFloat() * 0.6f - 0.3f + if (ph.kind == "RIDE") 1.5f * sin(i / 4.0).toFloat() else 0f).coerceAtLeast(0f)
             alt += ph.vz + (rnd.nextFloat() - 0.5f) * 0.3f
-            val b = Math.toRadians(ph.bearingDeg)
+            // winding route: switchbacks on rides, gentle curves on lifts, so every lap draws its own line
+            val wob = when (ph.kind) { "RIDE" -> 48.0 * sin(i / 9.0 + pi) ; "LIFT" -> 14.0 * sin(i / 30.0 + pi * 1.7) ; else -> 0.0 }
+            val b = Math.toRadians(ph.bearingDeg + wob)
             lat += cos(b) * sp / 111_000.0; lon += sin(b) * sp / (111_000.0 * cos(Math.toRadians(lat0)))
             val vib = (ph.vib + (rnd.nextFloat() - 0.5f) * ph.vib * 0.4f).coerceAtLeast(0f)
             out += SensorSample(t, if (ph.gps) sp else null, alt, vib, lat, lon)
