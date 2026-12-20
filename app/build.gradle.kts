@@ -20,7 +20,7 @@ android {
     }
     signingConfigs {
         create("release") {
-            val ks = System.getenv("KEYSTORE_FILE")
+            val ks = System.getenv("KEYSTORE_FILE")?.takeIf { it.isNotBlank() }
             if (ks != null) {
                 storeFile = file(ks)
                 storePassword = System.getenv("KEYSTORE_PASSWORD")
@@ -34,7 +34,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = if (System.getenv("KEYSTORE_FILE") != null) signingConfigs.getByName("release")
+            signingConfig = if (!System.getenv("KEYSTORE_FILE").isNullOrBlank()) signingConfigs.getByName("release")
             else signingConfigs.getByName("debug")
         }
     }
