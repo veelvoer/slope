@@ -50,15 +50,16 @@ fun RecordScreen(vm: AppViewModel, onStopped: (Long) -> Unit, onBack: () -> Unit
 
     val bg = StateColors.of(live.state).copy(alpha = 0.16f)
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-        Column(Modifier.fillMaxSize().background(bg).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(Modifier.fillMaxSize().background(bg).safeDrawingPadding()) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                 StateChip(live.state)
                 if (!live.gpsOk) Row(verticalAlignment = Alignment.CenterVertically) {
                     LoadingIndicator(Modifier.size(40.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.gps_searching), style = MaterialTheme.typography.titleMedium)
                 }
             }
-            if (live.lat != 0.0) Box(Modifier.fillMaxWidth().height(if (bigMap) 420.dp else 200.dp).clip(MaterialTheme.shapes.extraLarge)) {
+            if (live.lat != 0.0) Box(Modifier.fillMaxWidth().height(if (bigMap) 360.dp else 150.dp).clip(MaterialTheme.shapes.extraLarge)) {
                 LiveMap(live.trail, live.lat, live.lon, isSystemInDarkTheme(), s.tiles, Modifier.fillMaxSize(), interactive = bigMap, follow = follow, zoom = if (bigMap) 16.0 else 15.5)
                 Column(Modifier.align(Alignment.TopEnd).padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilledTonalIconButton({ bigMap = !bigMap }, Modifier.size(52.dp)) { Icon(if (bigMap) Icons.Filled.CloseFullscreen else Icons.Filled.OpenInFull, stringResource(R.string.toggle_map_size)) }
@@ -83,7 +84,9 @@ fun RecordScreen(vm: AppViewModel, onStopped: (Long) -> Unit, onBack: () -> Unit
             }
             if (live.battery in 0..20) Text(stringResource(R.string.battery_hint, live.battery), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.titleMedium)
             if (s.debug) DebugPanel(live)
-            Spacer(Modifier.height(4.dp))
+        }
+        // pinned controls: always reachable, never scrolled away
+        Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 16.dp, top = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (!live.demo) {
                 val pauseLabel = stringResource(if (live.paused) R.string.resume else R.string.pause)
                 ButtonGroup(overflowIndicator = {}) {
@@ -94,6 +97,7 @@ fun RecordScreen(vm: AppViewModel, onStopped: (Long) -> Unit, onBack: () -> Unit
             }
             HoldButton(stringResource(R.string.stop), stringResource(R.string.hold_to_stop), onDone = {
                 if (live.demo) vm.stopDemo() else RecordingService.stop(ctx) }, Modifier.fillMaxWidth())
+        }
         }
     }
 }

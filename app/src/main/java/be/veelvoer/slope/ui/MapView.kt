@@ -153,7 +153,11 @@ fun TrackMap(points: List<TrackPoint>, markers: List<Marker>, mode: MapColorMode
             if (best >= 0 && bd < 70.0 * 70.0 * 4) { cb(best); true } else false
         }
     }
-    LaunchedEffect(style, points, mode) { style?.let { (it.getSource("track") as? GeoJsonSource)?.setGeoJson(trackFeatures(points, mode)) } }
+    LaunchedEffect(style, points, mode) {
+        val st = style ?: return@LaunchedEffect
+        val fc = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { trackFeatures(points, mode) } // 10 h days: never on the UI thread
+        (st.getSource("track") as? GeoJsonSource)?.setGeoJson(fc)
+    }
     LaunchedEffect(style, markers) { style?.let { st -> (st.getSource("markers") as? GeoJsonSource)?.setGeoJson(FeatureCollection.fromFeatures(
         markers.map { m -> Feature.fromGeometry(Point.fromLngLat(m.lon, m.lat)).also { it.addStringProperty("color", m.color) } })) } }
     LaunchedEffect(style, cursor) { style?.let { st -> (st.getSource("cursor") as? GeoJsonSource)?.setGeoJson(
@@ -163,7 +167,7 @@ fun TrackMap(points: List<TrackPoint>, markers: List<Marker>, mode: MapColorMode
         val ll = points.filter { it.gpsValid && it.lat != 0.0 }.map { LatLng(it.lat, it.lon) }
         if (ll.size >= 2) {
             val b = LatLngBounds.Builder().includes(ll).build()
-            m.easeCamera(CameraUpdateFactory.newLatLngBounds(b, 90, 90, 90, if (interactive) 260 else 90), 500)
+            m.easeCamera(CameraUpdateFactory.newLatLngBounds(b, 90, 90, 90, if (interactive) 640 else 90), 500)
             if (tilt) { kotlinx.coroutines.delay(550); m.easeCamera(CameraUpdateFactory.newCameraPosition(CameraPosition.Builder().target(b.center).tilt(62.0).zoom(m.cameraPosition.zoom - 0.3).build()), 700) }
         }
     }
@@ -186,7 +190,11 @@ fun LiveMap(trail: List<TrackPoint>, lat: Double, lon: Double, dark: Boolean, ti
         m.setStyle(Style.Builder().fromJson(styleJson(dark, tiles, base))) { st -> st.addTrackLayers(dark); style = st }
     }
     LaunchedEffect(map, interactive) { map?.uiSettings?.setAllGesturesEnabled(interactive) }
-    LaunchedEffect(style, trail.size) { style?.let { (it.getSource("track") as? GeoJsonSource)?.setGeoJson(trackFeatures(trail, MapColorMode.STATE)) } }
+    LaunchedEffect(style, trail.size) {
+        val st = style ?: return@LaunchedEffect
+        val fc = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { trackFeatures(trail, MapColorMode.STATE) }
+        (st.getSource("track") as? GeoJsonSource)?.setGeoJson(fc)
+    }
     LaunchedEffect(style, lat, lon, follow) {
         val st = style ?: return@LaunchedEffect
         if (lat != 0.0) {

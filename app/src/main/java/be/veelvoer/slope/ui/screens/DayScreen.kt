@@ -188,15 +188,15 @@ private fun LazyListScope.mapAndCharts(d: Day, s: Settings, selSeg: Int, onOpenM
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             // static preview: never steals scroll gestures; tap (or the button) opens the full interactive map
             Box(Modifier.fillMaxWidth().height(300.dp).clip(MaterialTheme.shapes.extraLarge).clickable(onClick = onOpenMap)) {
-                TrackMap(seg?.let { d.points.subList(it.startIdx, it.endIdx + 1) } ?: d.points, markers, mode, tilt, dark, s.tiles, Modifier.fillMaxSize(), interactive = false)
+                PlainTrack(seg?.let { d.points.subList(it.startIdx, it.endIdx + 1) } ?: d.points, mode,
+                    if (dark) Color(0xFF0F1720) else Color(0xFFEAF1F8), Modifier.fillMaxSize())
             }
             Button(onClick = onOpenMap, Modifier.fillMaxWidth().heightIn(min = 64.dp)) {
                 Icon(Icons.Filled.OpenInFull, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.open_map), style = MaterialTheme.typography.titleMedium) }
-            val lSpeed = stringResource(R.string.by_speed); val lState = stringResource(R.string.by_state); val l3d = stringResource(R.string.view_3d)
+            val lSpeed = stringResource(R.string.by_speed); val lState = stringResource(R.string.by_state)
             ButtonGroup(overflowIndicator = {}) {
                 toggleableItem(mode == MapColorMode.SPEED, lSpeed, { mode = MapColorMode.SPEED }, weight = 1f)
                 toggleableItem(mode == MapColorMode.STATE, lState, { mode = MapColorMode.STATE }, weight = 1f)
-                toggleableItem(tilt, l3d, { tilt = !tilt }, weight = 1f)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 Legend(Color(0xFFFF3B30), stringResource(R.string.top_speed)); Legend(Color(0xFF34C759), stringResource(R.string.highest)); Legend(Color(0xFFAF52DE), stringResource(R.string.lowest))

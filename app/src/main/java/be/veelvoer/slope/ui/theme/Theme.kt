@@ -87,4 +87,4 @@ fun SlopeTypography(): Typography {
 }
 
 /** Monster numerals for the recording screen. */
-val HugeSpeed = TextStyle(fontSize = 168.sp, lineHeight = 160.sp, fontWeight = FontWeight.Black, fontFamily = FontFamily.SansSerif, letterSpacing = (-6).sp)
+val HugeSpeed = TextStyle(fontSize = 168.sp, lineHeight = 150.sp, lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center, androidx.compose.ui.text.style.LineHeightStyle.Trim.Both), platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false), fontWeight = FontWeight.Black, fontFamily = FontFamily.SansSerif, letterSpacing = (-6).sp)

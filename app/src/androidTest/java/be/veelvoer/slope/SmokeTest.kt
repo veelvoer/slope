@@ -37,6 +37,7 @@ class SmokeTest {
         shot("02-demo-dialog")
         rule.onNodeWithText(s(R.string.start)).performClick()
         waitFor(hasText(s(R.string.top_speed)), 30_000)
+        rule.onNodeWithText(s(R.string.hold_to_stop)).assertIsDisplayed() // stop must never be scrolled away
         shot("03-recording")
         // demo day finishes by itself and opens the day view
         waitFor(hasText(s(R.string.vertical_down)), 180_000)
@@ -48,7 +49,7 @@ class SmokeTest {
         Thread.sleep(4000) // let tiles / track render
         shot("06-full-map")
         rule.onNodeWithText(s(R.string.run_n).format(2)).performClick()
-        Thread.sleep(2500)
+        Thread.sleep(6000)
         shot("07-map-run2")
         rule.onNodeWithContentDescription(s(R.string.back)).performClick()
         scrollTo(hasText(s(R.string.run_n).format(1)))
