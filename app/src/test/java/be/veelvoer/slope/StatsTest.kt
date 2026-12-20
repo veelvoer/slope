@@ -1,0 +1,35 @@
+package be.veelvoer.slope
+
+import be.veelvoer.slope.domain.*
+import be.veelvoer.slope.domain.stats.*
+import org.junit.Assert.*
+import org.junit.Test
+
+class StatsTest {
+    private fun pts(n: Int, speed: Float = 10f, dAlt: Double = -2.0, air: Int = 0) = (0 until n).map {
+        TrackPoint(it * 1000L, 46.0 - it * 10.0 / 111_000.0, 7.0, 2000.0 + it * dAlt, speed, 1f, 1.2f, ActivityState.RIDE, 1f, airMs = air)
+    }
+
+    @Test fun runStats() {
+        val p = pts(61)
+        val r = StatsCalc.run(p, Segment(ActivityState.RIDE, 0, 60))
+        assertEquals(600.0, r.distanceM, 10.0)
+        assertEquals(120.0, r.verticalDropM, 0.01)
+        assertEquals(60_000L, r.durationMs)
+        assertEquals(11.3f, r.maxSlopeDeg, 0.5f)
+        assertEquals(10f, r.avgSpeedMps, 0.5f)
+    }
+
+    @Test fun dayTotals() {
+        val p = pts(61)
+        val t = DayCalc.totals(p, listOf(Segment(ActivityState.RIDE, 0, 60)))
+        assertEquals(1, t.runs); assertEquals(120.0, t.descentM, 0.01)
+    }
+
+    @Test fun badges() {
+        val a = RunStats(10f, 0, 5f, 500.0, 100.0, 1000, 20f, 10f, 1f, 0, 0, 0, 2000.0, 1900.0)
+        val b = a.copy(topSpeedMps = 20f, distanceM = 200.0)
+        val m = Ranking.badges(listOf(a, b))
+        assertTrue(RunBadge.FASTEST in m[1]!!); assertTrue(RunBadge.LONGEST in m[0]!!)
+    }
+}

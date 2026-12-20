@@ -1,0 +1,52 @@
+package be.veelvoer.slope.domain.classify
+
+import be.veelvoer.slope.domain.SensorSample
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.random.Random
+
+/** One piece of a synthetic day. Used by unit tests and by Demo mode. */
+data class Phase(val kind: String, val seconds: Int, val speed: Float, val vz: Float, val vib: Float,
+                 val gps: Boolean = true, val bearingDeg: Double = 180.0)
+
+/** Generates a realistic day as 1 Hz samples. Deterministic for a given seed. */
+object SyntheticTracks {
+    fun generate(phases: List<Phase>, seed: Int = 1, startAlt: Double = 2200.0,
+                 lat0: Double = 46.0, lon0: Double = 7.0, t0: Long = 1_700_000_000_000L): Pair<List<SensorSample>, List<String>> {
+        val rnd = Random(seed)
+        val out = ArrayList<SensorSample>(); val labels = ArrayList<String>()
+        var t = t0; var alt = startAlt; var lat = lat0; var lon = lon0
+        for (ph in phases) repeat(ph.seconds) { i ->
+            val sp = (ph.speed + rnd.nextFloat() * 0.6f - 0.3f + if (ph.kind == "RIDE") 1.5f * sin(i / 4.0).toFloat() else 0f).coerceAtLeast(0f)
+            alt += ph.vz + (rnd.nextFloat() - 0.5f) * 0.3f
+            val b = Math.toRadians(ph.bearingDeg)
+            lat += cos(b) * sp / 111_000.0; lon += sin(b) * sp / (111_000.0 * cos(Math.toRadians(lat0)))
+            val vib = (ph.vib + (rnd.nextFloat() - 0.5f) * ph.vib * 0.4f).coerceAtLeast(0f)
+            out += SensorSample(t, if (ph.gps) sp else null, alt, vib, lat, lon)
+            labels += ph.kind
+            t += 1000
+        }
+        return out to labels
+    }
+
+    fun lift(s: Int, gps: Boolean = true) = Phase("LIFT", s, 4.5f, 1.8f, 0.3f, gps, 0.0)
+    fun ride(s: Int) = Phase("RIDE", s, 9f, -2.2f, 2.5f)
+    fun pause(s: Int) = Phase("PAUSE", s, 0.1f, 0f, 0.15f)
+    fun queue(s: Int) = Phase("PAUSE", s, 0.9f, 0f, 0.5f)
+    fun traverse(s: Int) = Phase("RIDE", s, 3.5f, -0.1f, 1.8f)
+    fun walkUp(s: Int) = Phase("PAUSE", s, 1.2f, 0.4f, 3.2f)
+    fun liftDown(s: Int) = Phase("PAUSE", s, 4.5f, -1.8f, 0.3f)
+
+    fun demoDay(): Pair<List<SensorSample>, List<String>> {
+        val ph = ArrayList<Phase>()
+        ph += pause(120)
+        repeat(9) { n ->
+            ph += queue(60 + n * 10); ph += lift(300 + n * 15, gps = n % 4 != 2)
+            ph += pause(30); ph += ride(110 + n * 8)
+            if (n % 3 == 1) { ph += pause(25); ph += ride(60) }
+            if (n % 4 == 2) { ph += traverse(40); ph += ride(50) }
+            if (n == 4) ph += pause(900) // lunch
+        }
+        return generate(ph)
+    }
+}
