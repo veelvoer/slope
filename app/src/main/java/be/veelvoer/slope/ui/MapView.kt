@@ -156,7 +156,7 @@ fun TrackMap(points: List<TrackPoint>, markers: List<Marker>, mode: MapColorMode
     LaunchedEffect(style, points, mode) {
         val st = style ?: return@LaunchedEffect
         val fc = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { trackFeatures(points, mode) } // 10 h days: never on the UI thread
-        (st.getSource("track") as? GeoJsonSource)?.setGeoJson(fc)
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main.immediate) { (st.getSource("track") as? GeoJsonSource)?.setGeoJson(fc) }
     }
     LaunchedEffect(style, markers) { style?.let { st -> (st.getSource("markers") as? GeoJsonSource)?.setGeoJson(FeatureCollection.fromFeatures(
         markers.map { m -> Feature.fromGeometry(Point.fromLngLat(m.lon, m.lat)).also { it.addStringProperty("color", m.color) } })) } }
@@ -193,7 +193,7 @@ fun LiveMap(trail: List<TrackPoint>, lat: Double, lon: Double, dark: Boolean, ti
     LaunchedEffect(style, trail.size) {
         val st = style ?: return@LaunchedEffect
         val fc = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { trackFeatures(trail, MapColorMode.STATE) }
-        (st.getSource("track") as? GeoJsonSource)?.setGeoJson(fc)
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main.immediate) { (st.getSource("track") as? GeoJsonSource)?.setGeoJson(fc) }
     }
     LaunchedEffect(style, lat, lon, follow) {
         val st = style ?: return@LaunchedEffect
