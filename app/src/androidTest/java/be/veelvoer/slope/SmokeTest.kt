@@ -49,8 +49,11 @@ class SmokeTest {
         Thread.sleep(4000) // let tiles / track render
         shot("06-full-map")
         rule.onNodeWithText(s(R.string.run_n).format(2)).performClick()
-        Thread.sleep(6000)
+        Thread.sleep(12000)
         shot("07-map-run2")
+        rule.onNode(hasSetProgressAction()).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.SetProgress) { it(60f) }
+        Thread.sleep(3000)
+        shot("07b-map-scrub")
         rule.onNodeWithContentDescription(s(R.string.back)).performClick()
         scrollTo(hasText(s(R.string.run_n).format(1)))
         rule.onNodeWithText(s(R.string.run_n).format(1)).performClick()
