@@ -161,7 +161,7 @@ fun TrackMap(points: List<TrackPoint>, markers: List<Marker>, mode: MapColorMode
     LaunchedEffect(style, points, mode) {
         val st = style ?: return@LaunchedEffect
         val fc = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { trackFeatures(points, mode) { ensureActive() } } // 10 h days: never on the UI thread
-        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main.immediate) { (st.getSource("track") as? GeoJsonSource)?.setGeoJson(fc); map?.triggerRepaint() }
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main.immediate) { (st.getSource("track") as? GeoJsonSource)?.setGeoJson(fc) }
     }
     LaunchedEffect(style, markers) { style?.let { st -> (st.getSource("markers") as? GeoJsonSource)?.setGeoJson(FeatureCollection.fromFeatures(
         markers.map { m -> Feature.fromGeometry(Point.fromLngLat(m.lon, m.lat)).also { it.addStringProperty("color", m.color) } })) } }
@@ -172,7 +172,7 @@ fun TrackMap(points: List<TrackPoint>, markers: List<Marker>, mode: MapColorMode
         val ll = points.filter { it.gpsValid && it.lat != 0.0 }.map { LatLng(it.lat, it.lon) }
         if (ll.size >= 2) {
             val b = LatLngBounds.Builder().includes(ll).build()
-            m.easeCamera(CameraUpdateFactory.newLatLngBounds(b, 90, 90, 90, if (interactive) 640 else 90), 500); m.triggerRepaint()
+            m.easeCamera(CameraUpdateFactory.newLatLngBounds(b, 90, 90, 90, if (interactive) 640 else 90), 500)
             if (tilt) { kotlinx.coroutines.delay(550); m.easeCamera(CameraUpdateFactory.newCameraPosition(CameraPosition.Builder().target(b.center).tilt(62.0).zoom(m.cameraPosition.zoom - 0.3).build()), 700) }
         }
     }
