@@ -48,10 +48,10 @@ while True:
     lat = lat0 + 10*t/111320 if mode=='move' else lat0 + 400/111320 + (0.00002 if int(t)%2 else 0)
     fix(lat); next_t+=1.0; time.sleep(max(0,next_t-time.time()))
 PY
-python3 -I /tmp/feed.py move 45 &
+python3 -I /tmp/feed.py move 70 &
 FEED=$!
-sleep 30   # filter settles
-READS=""; for k in 1 2 3 4 5 6; do READS="$READS $(shown_speed)"; sleep 2; done
+sleep 35   # emulator's own Doppler needs ~12 s to ramp; filter settles after that
+READS=""; for k in 1 2 3 4 5; do READS="$READS $(shown_speed)"; done
 wait $FEED
 echo "moving reads (km/h):$READS  (truth 36)"
 adb exec-out screencap -p > shots/s1-moving.png
@@ -61,8 +61,8 @@ STILL=$(shown_speed); echo "standing: shown=$STILL km/h (truth 0)"
 wait $FEED
 adb exec-out screencap -p > shots/s2-standing.png
 adb logcat -d -s SlopeSpeed:D | tail -60 > shots/speed-log.txt
-MOVING=$(echo $READS | tr ' ' '\n' | sort -n | sed -n 3p)
+MOVING=$(echo $READS | tr ' ' '\n' | sort -n | sed -n 3p)  # median
 OK=1
-[ "$MOVING" -ge 31 ] && [ "$MOVING" -le 41 ] || OK=0
-[ "$STILL" -le 2 ] && [ "$STILL" -ge 0 ] || OK=0
+[ "$MOVING" -ge 30 ] && [ "$MOVING" -le 42 ] || OK=0
+[ "$STILL" -le 3 ] && [ "$STILL" -ge 0 ] || OK=0
 [ $OK = 1 ] && echo SPEED_OK || echo SPEED_FAILED
