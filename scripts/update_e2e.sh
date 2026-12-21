@@ -25,11 +25,14 @@ PY
 }
 mkdir -p shots
 adb exec-out screencap -p > shots/u1-home.png
-# the daily auto check ran on launch; open Settings to be sure and use "Check now"
-tap_text "^Settings$" || { echo "no settings button"; exit 2; }; sleep 3
-tap_text "^Check now$"; sleep 8
-adb exec-out screencap -p > shots/u2-settings-available.png
-tap_text "^Update now$" || { echo "no Update now button"; adb exec-out screencap -p > shots/u2b-fail.png; exit 3; }
+# the automatic daily check runs at launch: wait for the banner on Home, then tap "Update now"
+FOUND=0
+for k in $(seq 1 12); do
+  if tap_text "^Update now$"; then FOUND=1; break; fi; sleep 5
+done
+adb exec-out screencap -p > shots/u2-banner.png
+[ $FOUND = 1 ] || { echo "no Update now button on Home"; exit 3; }
+sleep 2; adb exec-out screencap -p > shots/u2b-downloading.png
 for i in $(seq 1 40); do sleep 3; adb shell dumpsys package $PKG | grep -q "versionName=${WANT#v}" && break; adb exec-out screencap -p > shots/u3-progress.png; done
 adb exec-out screencap -p > shots/u4-after.png
 GOT=$(adb shell dumpsys package $PKG | grep -m1 versionName | tr -d ' \r')
