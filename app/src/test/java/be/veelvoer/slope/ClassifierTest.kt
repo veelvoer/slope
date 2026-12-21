@@ -37,7 +37,8 @@ class ClassifierTest {
         val st = MutableList(pts.size) { ActivityState.PAUSE }
         Segmenter.build(pts).forEach { sg -> for (i in sg.startIdx..sg.endIdx) st[i] = sg.state }
         val acc = st.indices.count { st[it].name == labels[it] }.toDouble() / samples.size
-        println("demo accuracy $acc")
+        val conf = HashMap<String, Int>(); for (i in st.indices) if (st[i].name != labels[i]) conf.merge("${labels[i]}->${st[i]}", 1, Int::plus)
+        println("DEMO acc=$acc $conf")
         assertTrue("accuracy $acc", acc > 0.9)
     }
 
@@ -54,6 +55,17 @@ class ClassifierTest {
     @Test fun flatLiftSectionIsLift() {
         val (pred, _) = run(listOf(Phase("LIFT", 120, 4.2f, 0f, 0.2f)))
         assertTrue(pred.takeLast(90).all { it == ActivityState.LIFT })
+    }
+
+    @Test fun harshDayAccuracy() {
+        val (samples, labels) = SyntheticTracks.harshDay()
+        val c = ActivityClassifier()
+        val pred = samples.map { c.update(it).state }
+        val acc = pred.indices.count { pred[it].name == labels[it] }.toDouble() / pred.size
+        val conf = HashMap<String, Int>()
+        for (i in pred.indices) if (pred[i].name != labels[i]) conf.merge("${labels[i]}->${pred[i]}", 1, Int::plus)
+        println("HARSH acc=$acc $conf")
+        assertTrue("accuracy $acc $conf", acc > 0.88) // stopped chairs (35 s) are physically identical to standing; accepted
     }
 
     @Test fun queueShuffleStaysPause() {

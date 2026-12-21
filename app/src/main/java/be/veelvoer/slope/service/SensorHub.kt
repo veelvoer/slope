@@ -47,6 +47,7 @@ class SensorHub(private val ctx: Context) : SensorEventListener {
     @Volatile var lastFixAccepted = true; private set
 
     private val recent = ArrayDeque<Location>()
+    private var gpsAltSm = Double.NaN
 
     private fun process(loc: Location) {
         val t = loc.elapsedRealtimeNanos
@@ -76,6 +77,11 @@ class SensorHub(private val ctx: Context) : SensorEventListener {
         if (BuildConfig.DEBUG) android.util.Log.d("SlopeSpeed", "dt=%.2f span=%.1f win=%.1f dop=%s acc=%s pos=%s hAcc=%s -> %.2f accepted=%s".format(dt, span, win, doppler, speedAcc, posSpeed, horiz, filtered, speedFilter.lastAccepted))
         lastFixAccepted = speedFilter.lastAccepted
         location = loc
+        if (loc.hasAltitude()) { // no barometer: smooth the noisy GPS altitude (±10 m per fix) instead of using it raw
+            val vAcc = if (Build.VERSION.SDK_INT >= 26 && loc.hasVerticalAccuracy()) loc.verticalAccuracyMeters.coerceIn(2f, 30f) else 8f
+            val a = (4f / vAcc).coerceIn(0.05f, 0.3f)
+            gpsAltSm = if (gpsAltSm.isNaN()) loc.altitude else gpsAltSm + a * (loc.altitude - gpsAltSm)
+        }
         if (loc.hasAltitude() && !pressure.isNaN()) {
             val b = SensorManager.getAltitude(SensorManager.PRESSURE_STANDARD_ATMOSPHERE, pressure).toDouble()
             val off = loc.altitude - b
@@ -143,7 +149,7 @@ class SensorHub(private val ctx: Context) : SensorEventListener {
         val vib = if (accN > 0) sqrt(accSq / accN).toFloat() else 0f
         val baroAlt = if (!pressure.isNaN() && baroOffsetInit)
             SensorManager.getAltitude(SensorManager.PRESSURE_STANDARD_ATMOSPHERE, pressure) + baroOffset else null
-        val alt = baroAlt ?: if (fresh && loc!!.hasAltitude()) loc.altitude else null
+        val alt = baroAlt ?: if (fresh && !gpsAltSm.isNaN()) gpsAltSm else null
         val speed = if (fresh) speedFilter.speed else null
         val x = Extras(peakG, freeFallMs, jumps, turns, batteryPct(), hr, rawSpeed, accuracy)
         accSq = 0.0; accN = 0; peakG = 1f; freeFallMs = 0; jumps = 0; turns = 0

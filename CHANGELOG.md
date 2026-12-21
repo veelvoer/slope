@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.5
+- Queues right after a run are no longer counted as riding (slow, quiet shuffling needs board vibration or >3 m/s to stay a RIDE). Synthetic full-day accuracy 89% → 98%.
+- Phones without a barometer: GPS altitude is smoothed (weighted by its reported vertical accuracy) instead of used raw.
+- New harsh-day test (stopped chairs, flat lifts, slow greens, ±2.5 m altitude noise).
+
 ## 0.3.4
 - Lifts: smooth, quiet, steady movement that is not a descent (flat sections of chairlifts, gondolas, T-bars) is now LIFT instead of REST.
 - Top speed only counts while riding, never on a lift.

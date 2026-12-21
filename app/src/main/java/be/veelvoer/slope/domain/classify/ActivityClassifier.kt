@@ -114,7 +114,7 @@ class ActivityClassifier(private val c: ClassifierConfig = ClassifierConfig()) {
             return ActivityState.RIDE to (0.6f + (sp / 20f)).coerceAtMost(0.97f)
         }
         // keep riding on flats/traverses and slow bits
-        if (ridingNow && sp >= c.rideKeepSpeed && v < c.ascendVz) return ActivityState.RIDE to 0.6f
+        if (ridingNow && sp >= c.rideKeepSpeed && v < c.ascendVz && (vibrating || sp >= 3f)) return ActivityState.RIDE to 0.6f
         // descending quietly (gondola down / lift down) = not a ride
         if (v < c.descendVz && !vibrating) return ActivityState.PAUSE to 0.55f
         // smooth, quiet, steady movement that is not a descent = flat part of a lift (chair, gondola, T-bar, belt)
