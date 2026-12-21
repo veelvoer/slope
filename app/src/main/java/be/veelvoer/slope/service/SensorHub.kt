@@ -9,6 +9,7 @@ import android.os.Looper
 import be.veelvoer.slope.domain.SensorSample
 import be.veelvoer.slope.domain.SpeedFilter
 import android.os.Build
+import be.veelvoer.slope.BuildConfig
 import android.os.SystemClock
 import com.google.android.gms.location.*
 import kotlin.math.sqrt
@@ -59,7 +60,8 @@ class SensorHub(private val ctx: Context) : SensorEventListener {
         val posSpeed = if (pv != null && dt in 0.3f..6f) pv.distanceTo(loc) / dt else null
         prev = loc
         rawSpeed = doppler ?: posSpeed ?: 0f
-        speedFilter.update(doppler, speedAcc, posSpeed, horiz, dt)
+        val filtered = speedFilter.update(doppler, speedAcc, posSpeed, horiz, dt)
+        if (BuildConfig.DEBUG) android.util.Log.d("SlopeSpeed", "dt=%.2f dop=%s acc=%s pos=%s hAcc=%s -> %.2f accepted=%s".format(dt, doppler, speedAcc, posSpeed, horiz, filtered, speedFilter.lastAccepted))
         lastFixAccepted = speedFilter.lastAccepted
         location = loc
         if (loc.hasAltitude() && !pressure.isNaN()) {

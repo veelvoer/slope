@@ -35,21 +35,33 @@ adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; 
 for k in 1 2 3; do tap_text "^Wait$" >/dev/null 2>&1; tap_text "^Start recording$" && break; sleep 3; done
 sleep 4
 adb exec-out screencap -p > shots/s0-recording.png
-# 40 s at exactly 10 m/s (36 km/h) heading north, one fix per second
-for i in $(seq 1 40); do
-  LAT=$(python3 -I -c "print(46.0 + $i*10/111320)")
-  adb emu geo fix $LON $LAT 2000 >/dev/null
-  sleep 1
-done
-MOVING=$(shown_speed); echo "moving: shown=$MOVING km/h (truth 36)"
+# Feed positions from the WALL CLOCK so true speed is exactly 10 m/s (36 km/h) no matter how slow adb is.
+cat > /tmp/feed.py <<'PY'
+import subprocess,time,sys
+lon,lat0=7.0,46.0
+def fix(lat): subprocess.run(['adb','emu','geo','fix',str(lon),str(lat),'2000'],capture_output=True)
+mode=sys.argv[1]; dur=float(sys.argv[2])
+t0=time.time(); next_t=t0
+while True:
+    now=time.time(); t=now-t0
+    if t>dur: break
+    lat = lat0 + 10*t/111320 if mode=='move' else lat0 + 400/111320 + (0.00002 if int(t)%2 else 0)
+    fix(lat); next_t+=1.0; time.sleep(max(0,next_t-time.time()))
+PY
+python3 -I /tmp/feed.py move 45 &
+FEED=$!
+sleep 30   # filter settles
+READS=""; for k in 1 2 3 4 5 6; do READS="$READS $(shown_speed)"; sleep 2; done
+wait $FEED
+echo "moving reads (km/h):$READS  (truth 36)"
 adb exec-out screencap -p > shots/s1-moving.png
-# stand still for 25 s (position jitter of a few metres)
-for i in $(seq 1 25); do
-  J=$(python3 -I -c "print(46.0 + 40*10/111320 + ($i%2)*0.00002)")
-  adb emu geo fix $LON $J 2000 >/dev/null; sleep 1
-done
+python3 -I /tmp/feed.py still 25 &
+FEED=$!; sleep 22
 STILL=$(shown_speed); echo "standing: shown=$STILL km/h (truth 0)"
+wait $FEED
 adb exec-out screencap -p > shots/s2-standing.png
+adb logcat -d -s SlopeSpeed:D | tail -60 > shots/speed-log.txt
+MOVING=$(echo $READS | tr ' ' '\n' | sort -n | sed -n 3p)
 OK=1
 [ "$MOVING" -ge 31 ] && [ "$MOVING" -le 41 ] || OK=0
 [ "$STILL" -le 2 ] && [ "$STILL" -ge 0 ] || OK=0
