@@ -13,7 +13,7 @@ A private, offline-first snowboard tracker for Android. It records your day and 
 - **Day view**: tappable colour-coded timeline, map coloured by speed or state with top/high/low markers (2D + tilted 3D), charts (speed, altitude, slope, G-force, battery, heart rate if data present), totals, calories estimate, shareable summary image.
 - **Corrections**: relabel any segment, split a run, rename runs, reset.
 - **Profile**: lifetime and per-season stats, records, streaks, per-resort breakdown, achievements, friend compare via exported file.
-- **Updates**: checks GitHub Releases once a day (optional), downloads the new APK in the app with a progress bar, verifies its checksum and installs it (Android asks you to allow installs from Slope once). No personal data is sent.
+- **Updates**: checks GitHub Releases once a day (optional), downloads the new APK in the app with a progress bar, verifies its checksum and installs it (Android asks you to allow installs from Slope once). No personal data is sent. The whole flow (v0.3.0 → v0.3.1: banner, download, verify, install) is tested on an emulator by the `Update E2E` workflow.
 - **Data**: JSON backup/import, GPX export. Everything stays on the phone.
 - **Design**: Material 3 Expressive theme, dynamic colour (Android 12+) with a snowy blue/orange fallback, light/dark/system, AMOLED black, reduce-motion, predictive back, edge-to-edge, adaptive two-pane day view on wide screens, TalkBack labels. English and Dutch.
 - **Demo mode**: replays a realistic simulated day through the real pipeline, no mountain needed.
