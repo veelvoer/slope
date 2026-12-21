@@ -1,0 +1,32 @@
+name: Update E2E
+on:
+  workflow_dispatch:
+    inputs:
+      from: { description: "installed (old) release tag", default: "v0.3.0" }
+      to:   { description: "expected new release tag (must exist as a GitHub release)", default: "v0.3.1" }
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download old release APK
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh release download "${{ inputs.from }}" -p '*.apk' -O old.apk -R "${{ github.repository }}"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            ./scripts/update_e2e.sh old.apk "${{ inputs.to }}" 2>&1 | tee e2e.log; true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: update-e2e, path: "shots/\ne2e.log" }
