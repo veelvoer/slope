@@ -13,11 +13,13 @@ sleep 8
 tap_text() { # tap first node whose text matches $1
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
   python3 -I - "$1" <<'PY'
-import re,sys,subprocess
-t=sys.argv[1]; x=open('/tmp/ui.xml',encoding='utf8').read()
-for m in re.finditer(r'<node[^>]*?(?:text|content-desc)="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x):
-    if re.search(t,m.group(1)):
-        a,b,c,d=map(int,m.groups()[1:]); subprocess.run(['adb','shell','input','tap',str((a+c)//2),str((b+d)//2)]); print('tapped',m.group(1)); sys.exit(0)
+import re,sys,subprocess,xml.etree.ElementTree as ET
+t=sys.argv[1]
+for n in ET.parse('/tmp/ui.xml').iter('node'):
+    for v in (n.get('text',''),n.get('content-desc','')):
+        if v and re.search(t,v):
+            a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds')))
+            subprocess.run(['adb','shell','input','tap',str((a+c)//2),str((b+d)//2)]); print('tapped',v); sys.exit(0)
 sys.exit(1)
 PY
 }
