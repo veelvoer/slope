@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.2
+- Much more accurate speed: Kalman-filtered Doppler speed, cross-checked against track displacement (a contradicting Doppler is ignored), outlier/acceleration gating, standing jitter no longer adds speed or distance. Verified on emulator-simulated GPS (36 km/h shown as ~37, standing as 0).
+
 ## 0.3.1
 - Update-flow end-to-end test workflow (`Update E2E`); no functional changes.
 

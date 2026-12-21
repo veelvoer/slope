@@ -66,7 +66,7 @@ class SensorHub(private val ctx: Context) : SensorEventListener {
         recent.addLast(loc)
         while (recent.size > 2 && (loc.elapsedRealtimeNanos - recent.first().elapsedRealtimeNanos) > 4_000_000_000L) recent.removeFirst()
         val span = (loc.elapsedRealtimeNanos - recent.first().elapsedRealtimeNanos) / 1e9f
-        val win = if (span >= 2.5f) recent.first().distanceTo(loc) / span else -1f
+        val win = if (span >= 1.8f) recent.first().distanceTo(loc) / span else -1f
         if (win >= 0f && doppler != null) {
             val slack = maxOf(3f, 0.4f * win, 2.5f * (horiz ?: 5f) / span)
             if (kotlin.math.abs(doppler - win) > slack) { doppler = null; posSpeed = win }
