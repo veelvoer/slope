@@ -41,4 +41,12 @@ class StatsTest {
         val t = DayCalc.totals(p, listOf(Segment(ActivityState.PAUSE, 0, 119)))
         assertEquals(0.0, t.distanceM, 0.5)
     }
+
+    @Test fun altitudeNoiseIsNotDescent() {
+        val rnd = java.util.Random(1)
+        val flat = List(600) { 1500.0 + rnd.nextGaussian() * 0.4 }
+        assertEquals(0.0, StatsCalc.vertical(flat).second, 1.5)
+        val real = List(300) { 2000.0 - it * 0.5 + rnd.nextGaussian() * 0.4 } // 150 m real drop
+        assertEquals(150.0, StatsCalc.vertical(real).second, 5.0)
+    }
 }

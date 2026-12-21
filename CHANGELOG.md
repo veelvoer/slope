@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.3
+- Vertical accuracy: barometer smoothing and a noise deadband, so altitude jitter is no longer summed as descent/ascent (run drop, day totals and live drop).
+
 ## 0.3.2
 - Much more accurate speed: Kalman-filtered Doppler speed, cross-checked against track displacement (a contradicting Doppler is ignored), outlier/acceleration gating, standing jitter no longer adds speed or distance. Verified on emulator-simulated GPS (36 km/h shown as ~37, standing as 0).
 

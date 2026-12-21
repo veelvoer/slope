@@ -128,7 +128,7 @@ class SensorHub(private val ctx: Context) : SensorEventListener {
                 val sign = if (gyroSm > 0.6f) 1 else if (gyroSm < -0.6f) -1 else 0
                 if (sign != 0 && sign != gyroSign) { if (gyroSign != 0) turns++; gyroSign = sign }
             }
-            Sensor.TYPE_PRESSURE -> pressure = e.values[0]
+            Sensor.TYPE_PRESSURE -> pressure = if (pressure.isNaN()) e.values[0] else pressure + 0.12f * (e.values[0] - pressure) // ~0.1 m noise instead of ~0.5 m
         }
     }
 

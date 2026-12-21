@@ -17,12 +17,22 @@ object StatsCalc {
     private const val MAX_STEP_M = 300.0 // ignore teleports (GPS glitch)
     const val MIN_MOVING_MPS = 0.7f
 
+    /** (gain, loss) in metres with a 1.5 m deadband so altitude noise is not counted as climbing/descending. */
+    fun vertical(alts: List<Double>, deadband: Double = 1.5): Pair<Double, Double> {
+        if (alts.isEmpty()) return 0.0 to 0.0
+        var ref = alts[0]; var gain = 0.0; var loss = 0.0; var sm = alts[0]
+        for (raw in alts) { sm += 0.25 * (raw - sm); val a = sm; if (a > ref + deadband) { gain += a - ref; ref = a } else if (a < ref - deadband) { loss += ref - a; ref = a } }
+        val end = alts.last() // flush the part still inside the deadband / smoothing lag
+        if (end > ref) gain += end - ref else loss += ref - end
+        return gain to loss
+    }
+
     fun run(pts: List<TrackPoint>, seg: Segment): RunStats {
         val s = pts.subList(seg.startIdx, seg.endIdx + 1)
         var dist = 0.0; var top = 0f; var topIdx = seg.startIdx
         var maxSlope = 0f; var slopeSum = 0.0; var slopeN = 0
         var maxG = 0f; var air = 0L; var jumps = 0; var turns = 0
-        var drop = 0.0
+        val drop = vertical(s.map { it.altM }).second
         for (i in s.indices) {
             val p = s[i]
             if (p.speedMps > top) { top = p.speedMps; topIdx = seg.startIdx + i }
@@ -33,7 +43,6 @@ object StatsCalc {
                 if (d < MAX_STEP_M && p.speedMps >= MIN_MOVING_MPS) { // GPS jitter while standing is not distance
                     dist += d
                     val dz = q.altM - p.altM
-                    if (dz > 0) drop += dz
                     if (d > 3.0) {
                         val a = Math.toDegrees(atan2(dz, d)).toFloat()
                         maxSlope = max(maxSlope, a); slopeSum += max(a, 0f); slopeN++
@@ -74,10 +83,11 @@ object DayCalc {
                 val dd = Geo.distM(a.lat, a.lon, b.lat, b.lon)
                 if (dd >= 300.0 || b.speedMps < StatsCalc.MIN_MOVING_MPS) continue
                 dist += dd
-                val dz = b.altM - a.altM
-                if (sg.state == ActivityState.RIDE) { if (dz < 0) desc -= dz; rideDist += dd }
-                if (sg.state == ActivityState.LIFT && dz > 0) asc += dz
+                if (sg.state == ActivityState.RIDE) rideDist += dd
             }
+            val (g, l) = StatsCalc.vertical((sg.startIdx..sg.endIdx).map { pts[it].altM })
+            if (sg.state == ActivityState.RIDE) desc += l
+            if (sg.state == ActivityState.LIFT) asc += g
             if (sg.state == ActivityState.RIDE) for (i in sg.startIdx..sg.endIdx) {
                 top = max(top, pts[i].speedMps); maxG = max(maxG, pts[i].gForce)
                 air += pts[i].airMs; jumps += pts[i].jumps

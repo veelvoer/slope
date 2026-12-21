@@ -43,14 +43,20 @@ class RecorderEngine @Inject constructor(private val repo: Repo) {
     private var top = 0f; private var runs = 0
     private var count = 0
     private val trail = ArrayDeque<TrackPoint>()
+    private var descRef = Double.NaN
+    /** Vertical drop with a 1.5 m deadband so altitude noise is not summed as descent. */
+    private fun descend(riding: Boolean, alt: Double) {
+        if (descRef.isNaN() || !riding) { descRef = alt; return }
+        if (alt < descRef - 1.5) { desc += descRef - alt; descRef = alt } else if (alt > descRef) descRef = alt
+    }
 
     suspend fun begin(sessionId: Long, startMs: Long, demo: Boolean, resume: Boolean) {
         classifier = ActivityClassifier(); buffer.clear(); trail.clear()
-        dist = 0.0; desc = 0.0; top = 0f; runs = 0; count = 0; lastAlt = Double.NaN; lastRideState = ActivityState.PAUSE
+        dist = 0.0; desc = 0.0; top = 0f; runs = 0; count = 0; lastAlt = Double.NaN; descRef = Double.NaN; lastRideState = ActivityState.PAUSE
         if (resume) { // rebuild live totals from stored points after a crash / process death
             val pts = repo.allPointsOf(sessionId)
             pts.forEach { p ->
-                if (!lastAlt.isNaN() && p.state == ActivityState.RIDE && p.altM < lastAlt) desc += lastAlt - p.altM
+                descend(p.state == ActivityState.RIDE, p.altM)
                 if (p.state == ActivityState.RIDE && lastRideState != ActivityState.RIDE) runs++
                 lastRideState = p.state; lastAlt = p.altM
                 if (p.lat != 0.0) { if (lastLat != 0.0) dist += be.veelvoer.slope.domain.stats.Geo.distM(lastLat, lastLon, p.lat, p.lon); lastLat = p.lat; lastLon = p.lon }
@@ -71,7 +77,7 @@ class RecorderEngine @Inject constructor(private val repo: Repo) {
         buffer += p; count++
         if (p.gpsValid && p.lat != 0.0) { trail.addLast(p); if (trail.size > 900) trail.removeFirst() }
         if (k.state == ActivityState.RIDE && lastRideState != ActivityState.RIDE) runs++
-        if (k.state == ActivityState.RIDE && !lastAlt.isNaN() && alt < lastAlt) desc += lastAlt - alt
+        descend(k.state == ActivityState.RIDE, alt)
         lastRideState = k.state; lastAlt = alt
         if (s.lat != 0.0) {
             if (lastLat != 0.0) { val d = be.veelvoer.slope.domain.stats.Geo.distM(lastLat, lastLon, s.lat, s.lon); if (d < 300 && (s.speedMps ?: 0f) >= 0.7f) dist += d }
