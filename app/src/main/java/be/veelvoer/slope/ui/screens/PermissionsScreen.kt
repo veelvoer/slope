@@ -27,7 +27,7 @@ fun PermissionsScreen(onDone: () -> Unit, onBack: () -> Unit) {
     var step by remember { mutableIntStateOf(0) }
     val fine = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { step = 1 }
     val notif = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { step = 2 }
-    val bg = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { onDone() }
+    val bg = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { step = 3 }
     Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.permissions)) },
         navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } }) }) { pad ->
         Column(Modifier.padding(pad).padding(20.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -37,10 +37,17 @@ fun PermissionsScreen(onDone: () -> Unit, onBack: () -> Unit) {
                     fine.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)) }
                 1 -> Ask(Icons.Filled.Notifications, R.string.perm_notif_title, R.string.perm_notif_body, R.string.continue_label) {
                     if (Build.VERSION.SDK_INT >= 33) notif.launch(Manifest.permission.POST_NOTIFICATIONS) else step = 2 }
+                3 -> Ask(Icons.Filled.BatteryChargingFull, R.string.perm_batt_title, R.string.perm_batt_body, R.string.continue_label) {
+                    val pm = ctx.getSystemService(android.content.Context.POWER_SERVICE) as android.os.PowerManager
+                    if (!pm.isIgnoringBatteryOptimizations(ctx.packageName)) runCatching {
+                        ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                            android.net.Uri.parse("package:" + ctx.packageName)))
+                    }
+                    onDone() }
                 else -> Ask(Icons.Filled.LocationOn, R.string.perm_bg_title, R.string.perm_bg_body, R.string.continue_label) {
                     if (Build.VERSION.SDK_INT >= 29 && hasLocation(ctx)) bg.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION) else onDone() }
             }
-            if (step == 2) TextButton(onClick = onDone) { Text(stringResource(R.string.skip)) }
+            if (step >= 2) TextButton(onClick = onDone) { Text(stringResource(R.string.skip)) }
         }
     }
 }

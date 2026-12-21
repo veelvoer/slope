@@ -105,6 +105,8 @@
     <string name="paused">Paused</string>
     <string name="per_resort">Per resort</string>
     <string name="perm_bg_body">Lets Slope keep recording reliably when your screen is off or the app restarts. Choose \"Allow all the time\". Location is only used while you record.</string>
+    <string name="perm_batt_title">Keep recording all day</string>
+    <string name="perm_batt_body">Many phones stop apps in the background to save battery, which can end a recording halfway down the mountain. Allow Slope to ignore battery optimisation so your day is never cut short.</string>
     <string name="perm_bg_title">Background location</string>
     <string name="perm_loc_body">Precise location measures your speed, distance and route. It is only used while you record and never leaves your phone.</string>
     <string name="perm_loc_title">Precise location</string>

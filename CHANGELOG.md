@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.6
+- Reliable all-day recording: the permission flow now asks to exempt Slope from battery optimisation (the usual reason background recordings stop halfway on many phones).
+
 ## 0.3.5
 - Queues right after a run are no longer counted as riding (slow, quiet shuffling needs board vibration or >3 m/s to stay a RIDE). Synthetic full-day accuracy 89% → 98%.
 - Phones without a barometer: GPS altitude is smoothed (weighted by its reported vertical accuracy) instead of used raw.

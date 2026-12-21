@@ -105,6 +105,8 @@
     <string name="paused">Gepauzeerd</string>
     <string name="per_resort">Per skigebied</string>
     <string name="perm_bg_body">Laat Slope betrouwbaar doorgaan met opnemen als je scherm uit staat of de app herstart. Kies \"Altijd toestaan\". Locatie wordt alleen gebruikt tijdens een opname.</string>
+    <string name="perm_batt_title">Neem de hele dag op</string>
+    <string name="perm_batt_body">Veel telefoons stoppen apps op de achtergrond om batterij te sparen, waardoor een opname halverwege de berg kan stoppen. Sta toe dat Slope batterijoptimalisatie negeert zodat je dag nooit wordt onderbroken.</string>
     <string name="perm_bg_title">Locatie op de achtergrond</string>
     <string name="perm_loc_body">Nauwkeurige locatie meet je snelheid, afstand en route. Wordt alleen gebruikt tijdens een opname en verlaat je telefoon nooit.</string>
     <string name="perm_loc_title">Nauwkeurige locatie</string>
