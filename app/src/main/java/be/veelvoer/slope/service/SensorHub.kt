@@ -66,14 +66,14 @@ class SensorHub(private val ctx: Context) : SensorEventListener {
         recent.addLast(loc)
         while (recent.size > 2 && (loc.elapsedRealtimeNanos - recent.first().elapsedRealtimeNanos) > 4_000_000_000L) recent.removeFirst()
         val span = (loc.elapsedRealtimeNanos - recent.first().elapsedRealtimeNanos) / 1e9f
-        if (span >= 2.5f && doppler != null) {
-            val win = recent.first().distanceTo(loc) / span
+        val win = if (span >= 2.5f) recent.first().distanceTo(loc) / span else -1f
+        if (win >= 0f && doppler != null) {
             val slack = maxOf(3f, 0.4f * win, 2.5f * (horiz ?: 5f) / span)
             if (kotlin.math.abs(doppler - win) > slack) { doppler = null; posSpeed = win }
         }
         rawSpeed = doppler ?: posSpeed ?: 0f
         val filtered = speedFilter.update(doppler, speedAcc, posSpeed, horiz, dt)
-        if (BuildConfig.DEBUG) android.util.Log.d("SlopeSpeed", "dt=%.2f dop=%s acc=%s pos=%s hAcc=%s -> %.2f accepted=%s".format(dt, doppler, speedAcc, posSpeed, horiz, filtered, speedFilter.lastAccepted))
+        if (BuildConfig.DEBUG) android.util.Log.d("SlopeSpeed", "dt=%.2f span=%.1f win=%.1f dop=%s acc=%s pos=%s hAcc=%s -> %.2f accepted=%s".format(dt, span, win, doppler, speedAcc, posSpeed, horiz, filtered, speedFilter.lastAccepted))
         lastFixAccepted = speedFilter.lastAccepted
         location = loc
         if (loc.hasAltitude() && !pressure.isNaN()) {
