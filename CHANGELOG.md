@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.1
+- Update-flow end-to-end test workflow (`Update E2E`); no functional changes.
+
 ## 0.3.0
 - Obtainium-style in-app updates: check GitHub Releases, download the APK with a progress bar, verify its SHA-256, install through Android's package installer. One card shows every state (available / downloading / installing / error) on Home and in Settings.
 - Releases are now signed with a stable release key, so updates install over the previous version. **Builds before 0.3.0 were debug-signed: uninstall them once, then install 0.3.0.**
