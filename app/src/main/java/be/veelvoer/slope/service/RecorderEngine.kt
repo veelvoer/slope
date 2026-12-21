@@ -60,7 +60,7 @@ class RecorderEngine @Inject constructor(private val repo: Repo) {
                 if (p.state == ActivityState.RIDE && lastRideState != ActivityState.RIDE) runs++
                 lastRideState = p.state; lastAlt = p.altM
                 if (p.lat != 0.0) { if (lastLat != 0.0) dist += be.veelvoer.slope.domain.stats.Geo.distM(lastLat, lastLon, p.lat, p.lon); lastLat = p.lat; lastLon = p.lon }
-                top = maxOf(top, p.speedMps); count++
+                if (p.state == ActivityState.RIDE) top = maxOf(top, p.speedMps); count++
             }
         }
         _live.value = Live(recording = true, demo = demo, sessionId = sessionId, startMs = startMs, nowMs = startMs,
@@ -84,7 +84,7 @@ class RecorderEngine @Inject constructor(private val repo: Repo) {
             lastLat = s.lat; lastLon = s.lon
         }
         var newTop = 0f
-        if (p.speedMps > top) { if (top > 0f && p.speedMps - top > 0.5f && k.state == ActivityState.RIDE) newTop = p.speedMps; top = p.speedMps }
+        if (k.state == ActivityState.RIDE && p.speedMps > top) { if (top > 0f && p.speedMps - top > 0.5f && k.state == ActivityState.RIDE) newTop = p.speedMps; top = p.speedMps }
         _live.update { it.copy(nowMs = s.timeMs, state = k.state, confidence = k.confidence, rawState = k.raw,
             speedMps = s.speedMps ?: 0f, rawSpeedMps = x.rawSpeed, gpsAccuracyM = x.accuracy, altM = alt, verticalSpeed = classifier.verticalSpeed, vibration = s.vibration,
             topSpeedMps = top, runs = runs, descentM = desc, distanceM = dist, gpsOk = s.speedMps != null,

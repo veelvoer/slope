@@ -51,6 +51,11 @@ class ClassifierTest {
         assertEquals(0, pred.count { it == ActivityState.RIDE })
     }
 
+    @Test fun flatLiftSectionIsLift() {
+        val (pred, _) = run(listOf(Phase("LIFT", 120, 4.2f, 0f, 0.2f)))
+        assertTrue(pred.takeLast(90).all { it == ActivityState.LIFT })
+    }
+
     @Test fun queueShuffleStaysPause() {
         val (pred, _) = run(listOf(queue(240)))
         assertTrue(pred.none { it != ActivityState.PAUSE })

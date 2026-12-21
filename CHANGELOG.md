@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.4
+- Lifts: smooth, quiet, steady movement that is not a descent (flat sections of chairlifts, gondolas, T-bars) is now LIFT instead of REST.
+- Top speed only counts while riding, never on a lift.
+
 ## 0.3.3
 - Vertical accuracy: barometer smoothing and a noise deadband, so altitude jitter is no longer summed as descent/ascent (run drop, day totals and live drop).
 
