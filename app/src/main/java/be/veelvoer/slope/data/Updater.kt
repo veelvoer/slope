@@ -8,7 +8,7 @@ import java.net.URL
 import javax.inject.Inject
 import javax.inject.Singleton
 
-data class UpdateInfo(val version: String, val pageUrl: String, val apkUrl: String?, val notes: String)
+data class UpdateInfo(val version: String, val pageUrl: String, val apkUrl: String?, val notes: String, val sha256: String? = null, val sizeBytes: Long = 0)
 
 /** Checks the public GitHub releases API. Sends no user data (generic User-Agent, no identifiers). */
 @Singleton
@@ -29,10 +29,12 @@ class Updater @Inject constructor() {
             val o = Json.parseToJsonElement(body).jsonObject
             val tag = o["tag_name"]?.jsonPrimitive?.content ?: return null
             if (!isNewer(tag, current)) return null
-            val apk = o["assets"]?.jsonArray?.map { it.jsonObject }
+            val asset = o["assets"]?.jsonArray?.map { it.jsonObject }
                 ?.firstOrNull { it["name"]?.jsonPrimitive?.content?.endsWith(".apk") == true }
-                ?.get("browser_download_url")?.jsonPrimitive?.content
-            return UpdateInfo(tag.removePrefix("v"), o["html_url"]?.jsonPrimitive?.content ?: "", apk, o["body"]?.jsonPrimitive?.contentOrNull ?: "")
+            val apk = asset?.get("browser_download_url")?.jsonPrimitive?.content
+            val sha = asset?.get("digest")?.jsonPrimitive?.contentOrNull?.removePrefix("sha256:")
+            val size = asset?.get("size")?.jsonPrimitive?.longOrNull ?: 0L
+            return UpdateInfo(tag.removePrefix("v"), o["html_url"]?.jsonPrimitive?.content ?: "", apk, o["body"]?.jsonPrimitive?.contentOrNull ?: "", sha, size)
         }
 
         fun isNewer(tag: String, current: String): Boolean {

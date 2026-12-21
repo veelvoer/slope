@@ -50,7 +50,7 @@ fun HomeScreen(vm: AppViewModel, onOpenDay: (Long) -> Unit, onRecord: () -> Unit
     val imported = stringResource(R.string.imported)
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let { vm.importFile(it) { n -> vm.message.value = imported.format(n) } } }
-    val upd by vm.update.collectAsState()
+    val updState by vm.updateState.collectAsState()
     LaunchedEffect(Unit) { vm.checkUpdate() }
     LaunchedEffect(msg) { msg?.let { snackbar.showSnackbar(it); vm.message.value = null } }
     var menu by remember { mutableStateOf(false) }
@@ -85,8 +85,8 @@ fun HomeScreen(vm: AppViewModel, onOpenDay: (Long) -> Unit, onRecord: () -> Unit
                 Text(if (settings.name.isBlank()) stringResource(R.string.tagline) else stringResource(R.string.hello, settings.name),
                     style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            upd?.let { u -> item { UpdateBanner(u.version, onGet = { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(u.apkUrl ?: u.pageUrl))) },
-                onNotes = { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(u.pageUrl))) }, onDismiss = { vm.update.value = null }) } }
+            if (updState !is be.veelvoer.slope.data.UpdateState.Idle && updState !is be.veelvoer.slope.data.UpdateState.Checking && updState !is be.veelvoer.slope.data.UpdateState.UpToDate)
+                item { be.veelvoer.slope.ui.components.UpdateCard(updState, vm::installUpdate, vm::cancelUpdate, vm::dismissUpdate) }
             if (live.recording) item { RecordingBanner(live.speedMps, settings, live.demo, onRecord) }
             if (seasons.size > 1) item {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -153,16 +153,3 @@ private fun DayCard(s: SessionEntity, st: Settings, onClick: () -> Unit) {
     }
 }
 
-@Composable
-private fun UpdateBanner(version: String, onGet: () -> Unit, onNotes: () -> Unit, onDismiss: () -> Unit) {
-    Card(shape = MaterialTheme.shapes.extraLarge, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.update_available, version), style = MaterialTheme.typography.titleLarge)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onGet, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.update_download)) }
-                TextButton(onNotes) { Text(stringResource(R.string.update_notes)) }
-                TextButton(onDismiss) { Text(stringResource(R.string.later)) }
-            }
-        }
-    }
-}

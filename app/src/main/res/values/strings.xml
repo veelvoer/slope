@@ -188,4 +188,12 @@
     <string name="open_map">Open full map</string>
     <string name="toggle_map_size">Enlarge or shrink map</string>
     <string name="follow_me">Follow my position</string>
+    <string name="update_checking">Checking for updates…</string>
+    <string name="update_now">Update now</string>
+    <string name="update_downloading">Downloading %1$s… %2$d%%</string>
+    <string name="update_permission">Allow Slope to install updates: switch on \'Allow from this source\' on the page that just opened, come back and tap Retry.</string>
+    <string name="update_retry">Retry</string>
+    <string name="update_installing">Installing…</string>
+    <string name="ok">OK</string>
+    <string name="current_version">Installed version: %1$s</string>
 </resources>

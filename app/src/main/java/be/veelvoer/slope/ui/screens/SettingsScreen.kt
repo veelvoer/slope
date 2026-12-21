@@ -72,9 +72,13 @@ fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit) {
             item { SectionTitle(stringResource(R.string.updates)) }
             item { Toggle(R.string.update_check, R.string.update_check_desc, s.updateCheck) { v -> vm.update { it.copy(updateCheck = v) } } }
             item {
-                val checking by vm.checking.collectAsState()
-                val uptodate = stringResource(R.string.up_to_date)
-                FilledTonalButton({ vm.checkUpdate(true, uptodate) }, enabled = !checking, modifier = Modifier.heightIn(min = 56.dp)) { Text(stringResource(R.string.check_now)) }
+                val us by vm.updateState.collectAsState()
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(stringResource(R.string.current_version, be.veelvoer.slope.BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodyMedium)
+                    be.veelvoer.slope.ui.components.UpdateCard(us, vm::installUpdate, vm::cancelUpdate, vm::dismissUpdate)
+                    FilledTonalButton({ vm.checkUpdate(true) }, enabled = us is be.veelvoer.slope.data.UpdateState.Idle || us is be.veelvoer.slope.data.UpdateState.UpToDate || us is be.veelvoer.slope.data.UpdateState.Failed,
+                        modifier = Modifier.heightIn(min = 56.dp)) { Text(stringResource(R.string.check_now)) }
+                }
             }
             item { SectionTitle(stringResource(R.string.about)) }
             item { Text(stringResource(R.string.about_text, be.veelvoer.slope.BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodyMedium)

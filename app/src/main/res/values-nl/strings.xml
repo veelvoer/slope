@@ -188,4 +188,12 @@
     <string name="open_map">Volledige kaart openen</string>
     <string name="toggle_map_size">Kaart vergroten of verkleinen</string>
     <string name="follow_me">Mijn positie volgen</string>
+    <string name="update_checking">Zoeken naar updates…</string>
+    <string name="update_now">Nu updaten</string>
+    <string name="update_downloading">Downloaden %1$s… %2$d%%</string>
+    <string name="update_permission">Sta toe dat Slope updates installeert: zet \'Toestaan vanuit deze bron\' aan op de pagina die net opende, kom terug en tik op Opnieuw.</string>
+    <string name="update_retry">Opnieuw</string>
+    <string name="update_installing">Installeren…</string>
+    <string name="ok">OK</string>
+    <string name="current_version">Geïnstalleerde versie: %1$s</string>
 </resources>

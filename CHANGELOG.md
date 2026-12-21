@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0
+- Obtainium-style in-app updates: check GitHub Releases, download the APK with a progress bar, verify its SHA-256, install through Android's package installer. One card shows every state (available / downloading / installing / error) on Home and in Settings.
+- Releases are now signed with a stable release key, so updates install over the previous version. **Builds before 0.3.0 were debug-signed: uninstall them once, then install 0.3.0.**
+
 ## 0.2.0
 - Map rewrite: full-screen interactive map (pinch/pan/rotate, tap-to-inspect, scrub slider, per-run focus, fit, street/topo layers, colour mode, 3D). The map no longer lives inside the scrolling page, so it cannot fight page scrolling; the day page shows a fast canvas preview instead.
 - Map data is built off the UI thread and capped in size, so long days stay smooth; style is created once instead of on every recomposition.

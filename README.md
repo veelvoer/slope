@@ -13,7 +13,7 @@ A private, offline-first snowboard tracker for Android. It records your day and 
 - **Day view**: tappable colour-coded timeline, map coloured by speed or state with top/high/low markers (2D + tilted 3D), charts (speed, altitude, slope, G-force, battery, heart rate if data present), totals, calories estimate, shareable summary image.
 - **Corrections**: relabel any segment, split a run, rename runs, reset.
 - **Profile**: lifetime and per-season stats, records, streaks, per-resort breakdown, achievements, friend compare via exported file.
-- **Updates**: checks GitHub Releases once a day (optional) and offers the new APK. No personal data is sent. The download opens in your browser; installing is up to you.
+- **Updates**: checks GitHub Releases once a day (optional), downloads the new APK in the app with a progress bar, verifies its checksum and installs it (Android asks you to allow installs from Slope once). No personal data is sent.
 - **Data**: JSON backup/import, GPX export. Everything stays on the phone.
 - **Design**: Material 3 Expressive theme, dynamic colour (Android 12+) with a snowy blue/orange fallback, light/dark/system, AMOLED black, reduce-motion, predictive back, edge-to-edge, adaptive two-pane day view on wide screens, TalkBack labels. English and Dutch.
 - **Demo mode**: replays a realistic simulated day through the real pipeline, no mountain needed.
@@ -36,7 +36,7 @@ Taken on an Android 14 emulator (CI) while replaying the built-in demo day.
 ## Install
 Download the APK from the [latest release](../../releases/latest) and open it on your phone (allow "install unknown apps" for your browser/file manager). Android 8.0+.
 
-Release APKs are built by GitHub Actions on every `v*` tag. If the repository has no signing secrets (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`) the APK is **debug-signed**, and the file name says so.
+Release APKs are built by GitHub Actions on every `v*` tag. Releases are signed with the project's release key (CI secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`); forks without the secrets get a debug-signed APK, and the file name says so. v0.1.x–v0.2.x were debug-signed: uninstall them once before installing v0.3.0 or later.
 
 ## Build
 ```
