@@ -46,6 +46,8 @@ class SensorHub(private val ctx: Context) : SensorEventListener {
     @Volatile private var accuracy = -1f
     @Volatile var lastFixAccepted = true; private set
 
+    private val recent = ArrayDeque<Location>()
+
     private fun process(loc: Location) {
         val t = loc.elapsedRealtimeNanos
         if (t <= lastFixNs) return                      // duplicate / out-of-order fix
@@ -54,11 +56,21 @@ class SensorHub(private val ctx: Context) : SensorEventListener {
         val horiz = if (loc.hasAccuracy()) loc.accuracy else null
         accuracy = horiz ?: -1f
         if (horiz != null && horiz > 40f) { lastFixAccepted = false; return } // useless fix (cloud, canyon, indoors)
-        val doppler = if (loc.hasSpeed()) loc.speed else null
+        var doppler = if (loc.hasSpeed()) loc.speed else null
         val speedAcc = if (Build.VERSION.SDK_INT >= 26 && loc.hasSpeedAccuracy()) loc.speedAccuracyMetersPerSecond else null
         val pv = prev
-        val posSpeed = if (pv != null && dt in 0.3f..6f) pv.distanceTo(loc) / dt else null
+        var posSpeed = if (pv != null && dt in 0.3f..6f) pv.distanceTo(loc) / dt else null
         prev = loc
+        // Cross-check Doppler against displacement over the last ~3 s; a Doppler that contradicts a
+        // consistent track (bad chipset / replayed fixes) is dropped in favour of the track.
+        recent.addLast(loc)
+        while (recent.size > 2 && (loc.elapsedRealtimeNanos - recent.first().elapsedRealtimeNanos) > 4_000_000_000L) recent.removeFirst()
+        val span = (loc.elapsedRealtimeNanos - recent.first().elapsedRealtimeNanos) / 1e9f
+        if (span >= 2.5f && doppler != null) {
+            val win = recent.first().distanceTo(loc) / span
+            val slack = maxOf(3f, 0.4f * win, 2.5f * (horiz ?: 5f) / span)
+            if (kotlin.math.abs(doppler - win) > slack) { doppler = null; posSpeed = win }
+        }
         rawSpeed = doppler ?: posSpeed ?: 0f
         val filtered = speedFilter.update(doppler, speedAcc, posSpeed, horiz, dt)
         if (BuildConfig.DEBUG) android.util.Log.d("SlopeSpeed", "dt=%.2f dop=%s acc=%s pos=%s hAcc=%s -> %.2f accepted=%s".format(dt, doppler, speedAcc, posSpeed, horiz, filtered, speedFilter.lastAccepted))
