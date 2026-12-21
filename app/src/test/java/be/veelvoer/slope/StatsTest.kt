@@ -32,4 +32,13 @@ class StatsTest {
         val m = Ranking.badges(listOf(a, b))
         assertTrue(RunBadge.FASTEST in m[1]!!); assertTrue(RunBadge.LONGEST in m[0]!!)
     }
+
+    @Test fun standingJitterAddsNoDistance() {
+        val p = (0 until 120).map {
+            val j = if (it % 2 == 0) 0.00003 else -0.00003 // ~3 m of GPS wobble
+            TrackPoint(it * 1000L, 46.0 + j, 7.0 - j, 2000.0, 0.1f, 0.2f, 1f, ActivityState.PAUSE, 1f)
+        }
+        val t = DayCalc.totals(p, listOf(Segment(ActivityState.PAUSE, 0, 119)))
+        assertEquals(0.0, t.distanceM, 0.5)
+    }
 }

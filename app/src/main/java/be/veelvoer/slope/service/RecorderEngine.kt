@@ -12,7 +12,7 @@ import javax.inject.Singleton
 
 /** Extra per-second sensor data that is not part of classification. */
 data class Extras(val gForce: Float = 1f, val airMs: Int = 0, val jumps: Int = 0, val turns: Int = 0,
-                  val battery: Int = -1, val hr: Int = 0)
+                  val battery: Int = -1, val hr: Int = 0, val rawSpeed: Float = 0f, val accuracy: Float = -1f)
 
 data class Live(
     val recording: Boolean = false, val paused: Boolean = false, val demo: Boolean = false,
@@ -21,6 +21,7 @@ data class Live(
     val speedMps: Float = 0f, val altM: Double = 0.0, val verticalSpeed: Float = 0f, val vibration: Float = 0f,
     val topSpeedMps: Float = 0f, val runs: Int = 0, val descentM: Double = 0.0, val distanceM: Double = 0.0,
     val gpsOk: Boolean = true, val battery: Int = -1, val points: Int = 0,
+    val rawSpeedMps: Float = 0f, val gpsAccuracyM: Float = -1f,
     val newTopSpeed: Float = 0f, // set when a new top speed is reached (voice)
     val trail: List<TrackPoint> = emptyList(), // recent points for the live map
     val lat: Double = 0.0, val lon: Double = 0.0,
@@ -73,13 +74,13 @@ class RecorderEngine @Inject constructor(private val repo: Repo) {
         if (k.state == ActivityState.RIDE && !lastAlt.isNaN() && alt < lastAlt) desc += lastAlt - alt
         lastRideState = k.state; lastAlt = alt
         if (s.lat != 0.0) {
-            if (lastLat != 0.0) { val d = be.veelvoer.slope.domain.stats.Geo.distM(lastLat, lastLon, s.lat, s.lon); if (d < 300) dist += d }
+            if (lastLat != 0.0) { val d = be.veelvoer.slope.domain.stats.Geo.distM(lastLat, lastLon, s.lat, s.lon); if (d < 300 && (s.speedMps ?: 0f) >= 0.7f) dist += d }
             lastLat = s.lat; lastLon = s.lon
         }
         var newTop = 0f
         if (p.speedMps > top) { if (top > 0f && p.speedMps - top > 0.5f && k.state == ActivityState.RIDE) newTop = p.speedMps; top = p.speedMps }
         _live.update { it.copy(nowMs = s.timeMs, state = k.state, confidence = k.confidence, rawState = k.raw,
-            speedMps = classifier.smoothedSpeed, altM = alt, verticalSpeed = classifier.verticalSpeed, vibration = s.vibration,
+            speedMps = s.speedMps ?: 0f, rawSpeedMps = x.rawSpeed, gpsAccuracyM = x.accuracy, altM = alt, verticalSpeed = classifier.verticalSpeed, vibration = s.vibration,
             topSpeedMps = top, runs = runs, descentM = desc, distanceM = dist, gpsOk = s.speedMps != null,
             battery = x.battery, points = count, newTopSpeed = newTop, trail = trail.toList(),
             lat = if (s.lat != 0.0) s.lat else it.lat, lon = if (s.lon != 0.0) s.lon else it.lon) }

@@ -7,6 +7,9 @@ import android.location.Location
 import android.os.BatteryManager
 import android.os.Looper
 import be.veelvoer.slope.domain.SensorSample
+import be.veelvoer.slope.domain.SpeedFilter
+import android.os.Build
+import android.os.SystemClock
 import com.google.android.gms.location.*
 import kotlin.math.sqrt
 
@@ -23,7 +26,6 @@ class SensorHub(private val ctx: Context) : SensorEventListener {
     private val bm = ctx.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
 
     @Volatile var location: Location? = null; private set
-    @Volatile private var lastFixMs = 0L
     private var pressure = Float.NaN
     private var baroOffset = 0.0 // GPS alt - baro alt, slow filter
     private var baroOffsetInit = false
@@ -36,18 +38,40 @@ class SensorHub(private val ctx: Context) : SensorEventListener {
     private var interval = 1000L
     val hasBaro get() = sm.getDefaultSensor(Sensor.TYPE_PRESSURE) != null
 
-    private val cb = object : LocationCallback() {
-        override fun onLocationResult(r: LocationResult) {
-            r.lastLocation?.let { loc ->
-                location = loc; lastFixMs = System.currentTimeMillis()
-                if (loc.hasAltitude() && !pressure.isNaN()) {
-                    val b = SensorManager.getAltitude(SensorManager.PRESSURE_STANDARD_ATMOSPHERE, pressure).toDouble()
-                    val off = loc.altitude - b
-                    baroOffset = if (!baroOffsetInit) off else baroOffset + 0.02 * (off - baroOffset)
-                    baroOffsetInit = true
-                }
-            }
+    private val speedFilter = SpeedFilter()
+    private var lastFixNs = 0L
+    private var prev: Location? = null
+    @Volatile private var rawSpeed = 0f
+    @Volatile private var accuracy = -1f
+    @Volatile var lastFixAccepted = true; private set
+
+    private fun process(loc: Location) {
+        val t = loc.elapsedRealtimeNanos
+        if (t <= lastFixNs) return                      // duplicate / out-of-order fix
+        val dt = if (lastFixNs == 0L) 1f else ((t - lastFixNs) / 1e9f)
+        lastFixNs = t
+        val horiz = if (loc.hasAccuracy()) loc.accuracy else null
+        accuracy = horiz ?: -1f
+        if (horiz != null && horiz > 40f) { lastFixAccepted = false; return } // useless fix (cloud, canyon, indoors)
+        val doppler = if (loc.hasSpeed()) loc.speed else null
+        val speedAcc = if (Build.VERSION.SDK_INT >= 26 && loc.hasSpeedAccuracy()) loc.speedAccuracyMetersPerSecond else null
+        val pv = prev
+        val posSpeed = if (pv != null && dt in 0.3f..6f) pv.distanceTo(loc) / dt else null
+        prev = loc
+        rawSpeed = doppler ?: posSpeed ?: 0f
+        speedFilter.update(doppler, speedAcc, posSpeed, horiz, dt)
+        lastFixAccepted = speedFilter.lastAccepted
+        location = loc
+        if (loc.hasAltitude() && !pressure.isNaN()) {
+            val b = SensorManager.getAltitude(SensorManager.PRESSURE_STANDARD_ATMOSPHERE, pressure).toDouble()
+            val off = loc.altitude - b
+            baroOffset = if (!baroOffsetInit) off else baroOffset + 0.02 * (off - baroOffset)
+            baroOffsetInit = true
         }
+    }
+
+    private val cb = object : LocationCallback() {
+        override fun onLocationResult(r: LocationResult) { r.locations.forEach(::process) }
     }
 
     @SuppressLint("MissingPermission")
@@ -100,13 +124,14 @@ class SensorHub(private val ctx: Context) : SensorEventListener {
     /** Called once per second. */
     fun snapshot(nowMs: Long): Pair<SensorSample, Extras> {
         val loc = location
-        val fresh = loc != null && nowMs - lastFixMs < 4000
+        val ageMs = (SystemClock.elapsedRealtimeNanos() - lastFixNs) / 1_000_000L
+        val fresh = loc != null && lastFixNs != 0L && ageMs < maxOf(4000L, interval * 5 / 2)
         val vib = if (accN > 0) sqrt(accSq / accN).toFloat() else 0f
         val baroAlt = if (!pressure.isNaN() && baroOffsetInit)
             SensorManager.getAltitude(SensorManager.PRESSURE_STANDARD_ATMOSPHERE, pressure) + baroOffset else null
         val alt = baroAlt ?: if (fresh && loc!!.hasAltitude()) loc.altitude else null
-        val speed = if (fresh) (if (loc!!.hasSpeed()) loc.speed else 0f) else null
-        val x = Extras(peakG, freeFallMs, jumps, turns, batteryPct(), hr)
+        val speed = if (fresh) speedFilter.speed else null
+        val x = Extras(peakG, freeFallMs, jumps, turns, batteryPct(), hr, rawSpeed, accuracy)
         accSq = 0.0; accN = 0; peakG = 1f; freeFallMs = 0; jumps = 0; turns = 0
         return SensorSample(nowMs, speed, alt, vib, loc?.latitude ?: 0.0, loc?.longitude ?: 0.0) to x
     }

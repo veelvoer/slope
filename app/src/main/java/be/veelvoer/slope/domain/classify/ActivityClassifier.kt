@@ -8,7 +8,7 @@ import kotlin.math.max
 
 /** Tunable thresholds (SI units). */
 data class ClassifierConfig(
-    val speedAlpha: Float = 0.35f,
+    val speedAlpha: Float = 0.6f, // input is already Kalman-filtered; keep the classifier responsive
     val vzWindowMs: Long = 10_000,
     val vibAlpha: Float = 0.2f,
     val pauseSpeed: Float = 0.7f,        // below = standing

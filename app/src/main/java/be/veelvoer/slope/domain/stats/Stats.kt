@@ -15,6 +15,7 @@ object Geo {
 
 object StatsCalc {
     private const val MAX_STEP_M = 300.0 // ignore teleports (GPS glitch)
+    const val MIN_MOVING_MPS = 0.7f
 
     fun run(pts: List<TrackPoint>, seg: Segment): RunStats {
         val s = pts.subList(seg.startIdx, seg.endIdx + 1)
@@ -29,7 +30,7 @@ object StatsCalc {
             if (i > 0) {
                 val q = s[i - 1]
                 val d = Geo.distM(q.lat, q.lon, p.lat, p.lon)
-                if (d < MAX_STEP_M) {
+                if (d < MAX_STEP_M && p.speedMps >= MIN_MOVING_MPS) { // GPS jitter while standing is not distance
                     dist += d
                     val dz = q.altM - p.altM
                     if (dz > 0) drop += dz
@@ -71,7 +72,7 @@ object DayCalc {
             for (i in sg.startIdx + 1..sg.endIdx) {
                 val a = pts[i - 1]; val b = pts[i]
                 val dd = Geo.distM(a.lat, a.lon, b.lat, b.lon)
-                if (dd >= 300.0) continue
+                if (dd >= 300.0 || b.speedMps < StatsCalc.MIN_MOVING_MPS) continue
                 dist += dd
                 val dz = b.altM - a.altM
                 if (sg.state == ActivityState.RIDE) { if (dz < 0) desc -= dz; rideDist += dd }

@@ -108,6 +108,7 @@ fun DebugPanel(l: be.veelvoer.slope.service.Live) {
         Column(Modifier.padding(16.dp).fillMaxWidth()) {
             Text("DEBUG", style = MaterialTheme.typography.labelLarge)
             Text("state=${l.state}  raw=${l.rawState}  confidence=${"%.2f".format(l.confidence)}", style = MaterialTheme.typography.bodyMedium)
+            Text("speed raw=${"%.1f".format(l.rawSpeedMps * 3.6f)} filtered=${"%.1f".format(l.speedMps * 3.6f)} km/h  gps±${"%.0f".format(l.gpsAccuracyM)} m", style = MaterialTheme.typography.bodyMedium)
             Text("vz=${"%.2f".format(l.verticalSpeed)} m/s  vib=${"%.2f".format(l.vibration)}  gps=${l.gpsOk}  pts=${l.points}", style = MaterialTheme.typography.bodyMedium)
             LinearProgressIndicator(progress = { l.confidence }, Modifier.fillMaxWidth().padding(top = 6.dp))
         }
