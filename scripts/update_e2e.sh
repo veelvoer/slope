@@ -34,7 +34,7 @@ done
 adb exec-out screencap -p > shots/u2-banner.png
 [ $FOUND = 1 ] || { echo "no Update now button on Home"; exit 3; }
 sleep 2; adb exec-out screencap -p > shots/u2b-downloading.png
-for i in $(seq 1 60); do sleep 3; tap_text "^Wait$" >/dev/null 2>&1; adb shell dumpsys package $PKG | grep -q "versionName=${WANT#v}" && break; adb exec-out screencap -p > shots/u3-progress.png; done
+for i in $(seq 1 60); do sleep 3; tap_text "^Wait$" >/dev/null 2>&1; tap_text "^Update$" >/dev/null 2>&1; adb shell dumpsys package $PKG | grep -q "versionName=${WANT#v}" && break; adb exec-out screencap -p > shots/u3-progress.png; done
 adb exec-out screencap -p > shots/u4-after.png
 GOT=$(adb shell dumpsys package $PKG | grep -m1 versionName | tr -d ' \r')
 echo "after: $GOT (want versionName=${WANT#v})"
